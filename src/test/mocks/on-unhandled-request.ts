@@ -16,9 +16,18 @@ export const isPrintTrayRequest = (request: Request): boolean => {
   }
 };
 
-/** MSW dev/test: error pada API yang tidak di-mock, kecuali Print Tray lokal. */
+const isStaticAssetRequest = (request: Request): boolean => {
+  try {
+    const { pathname } = new URL(request.url);
+    return pathname.includes('/node_modules/') || /\.(?:woff2?|ttf|otf|eot|png|jpe?g|gif|webp|svg|css|ico)(?:\?|$)/i.test(pathname);
+  } catch {
+    return false;
+  }
+};
+
+/** MSW dev/test: error pada API yang tidak di-mock; bypass Print Tray & aset statis. */
 export const onUnhandledRequest: UnhandledRequestCallback = (request, print) => {
-  if (isPrintTrayRequest(request)) {
+  if (isPrintTrayRequest(request) || isStaticAssetRequest(request)) {
     return;
   }
   print.error();

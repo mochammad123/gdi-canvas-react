@@ -1,4 +1,3 @@
-/** @vitest-environment node */
 import { describe, expect, it } from 'vitest';
 import { LabelElement } from '@/pages/label-designer/types';
 import { alignElementsToPaper, normalizePaperPadding, paperContentBox, xForPaperAlignH } from '@/pages/label-designer/utils/paper-layout';
