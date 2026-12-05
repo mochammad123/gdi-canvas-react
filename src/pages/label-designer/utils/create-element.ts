@@ -48,6 +48,19 @@ export const createLabelElement = (
     };
   }
 
+  if (type === 'shape') {
+    return {
+      id: newId,
+      type: 'shape',
+      shape: options.customText === 'circle' ? 'circle' : 'rect',
+      x: posX ?? 5.0,
+      y: posY ?? 5.0,
+      width: 20.0,
+      height: 20.0,
+      dashed: false,
+    };
+  }
+
   if (type === 'band') {
     const bandWidth = Math.max(30, options.widthMm - 4.0);
     return {
@@ -75,6 +88,7 @@ export const createLabelElement = (
       fontSize: 9,
       fontFamily: 'Tahoma',
       showHeader: true,
+      fullBorder: false,
       columns: [
         { key: 'kain', title: 'Nama Kain', width: Math.round(tableWidth * 0.65), align: 'left' },
         { key: 'qty', title: 'Qty', width: Math.round(tableWidth * 0.35), align: 'right' },

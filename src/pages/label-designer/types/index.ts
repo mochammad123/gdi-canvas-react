@@ -1,11 +1,30 @@
-export type ElementType = 'text' | 'barcode' | 'line' | 'image' | 'table' | 'band';
+export type ElementType = 'text' | 'barcode' | 'line' | 'image' | 'table' | 'band' | 'shape';
+
+export type PrintRegion = 'pageHeader' | 'pageFooter' | 'firstPageOnly' | 'lastPageOnly' | 'flow';
+
+export type PaginationConfig = {
+  enabled?: boolean;
+  repeatTableHeader?: boolean;
+  tableElementId?: string;
+};
+
+export type PaperOrientation = 'portrait' | 'landscape';
 export type TextAlign = 'left' | 'center' | 'right';
+export type TextValign = 'top' | 'middle' | 'bottom';
+export type ShapeKind = 'rect' | 'circle';
+export type CellShape = 'box' | 'circle';
 
 export interface TableColumn {
   key: string; // e.g. "kain", "qty", "harga"
   title: string; // e.g. "Nama Kain", "Qty"
   width: number; // in mm
-  align?: TextAlign; // 'left' | 'center' | 'right'
+  align?: TextAlign; // 'left' | 'center' | 'right' (data cell)
+  headerAlign?: TextAlign; // 'left' | 'center' | 'right' (header cell)
+  valign?: TextValign; // posisi vertikal teks sel data (default: 'middle')
+  headerValign?: TextValign; // posisi vertikal teks header kolom (default: 'middle')
+  cellShape?: CellShape; // sel body digambar sebagai kotak/lingkaran (outline)
+  cellShapeWidth?: number; // lebar bentuk dalam mm; 0/kosong = otomatis
+  cellShapeHeight?: number; // tinggi bentuk dalam mm; 0/kosong = otomatis
 }
 
 export interface LabelElement {
@@ -27,19 +46,44 @@ export interface LabelElement {
   // Properti Band / Area Data Berulang:
   bandId?: string; // ID band jika elemen ini berada di dalam Area Data Berulang
   dataKey?: string; // Nama field array JSON (default: "data")
-  // Properti Tabel Dinamis (legacy):
+  itemGapMm?: number; // band: jarak vertikal antar item (mm), setelah tabel penawaran
+  // Properti Tabel Dinamis:
   columns?: TableColumn[]; // Daftar kolom tabel
   rowHeight?: number; // Tinggi tiap baris dalam mm (default: 5.5)
+  autoRowHeight?: boolean; // true = tinggi baris otomatis menyesuaikan isi teks (word-wrap), false = fixed
+  cellPadding?: number; // Padding sel tabel dalam mm (default: 1.0)
+  headerAlign?: TextAlign; // Default perataan teks header tabel ('left' | 'center' | 'right')
   showHeader?: boolean; // Tampilkan header judul kolom
+  fullBorder?: boolean; // Tampilkan garis penuh di seluruh sel tabel
+  // Properti Shape (kotak / lingkaran):
+  shape?: ShapeKind; // 'rect' | 'circle'
+  printRegion?: PrintRegion;
 }
+
+export type PaperPaddingMm = {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+};
 
 export interface LabelTemplate {
   name: string;
   width_mm: number;
   height_mm: number;
+  paper_size?: string;
+  orientation?: PaperOrientation;
   auto_height?: boolean; // true = panjang kertas dinamis mengikuti isi data
   auto_cut?: boolean; // true = otomatis potong kertas di akhir dokumen
+  paper_padding_mm?: PaperPaddingMm;
+  pagination?: PaginationConfig;
   elements: LabelElement[];
+}
+
+export interface TemplatePreset {
+  id: string;
+  template: LabelTemplate;
+  createdAt: string;
 }
 
 export interface TagItem {
@@ -51,6 +95,14 @@ export interface TagItem {
 export interface ZoomOption {
   label: string;
   value: number;
+}
+
+export interface PaperSizeOption {
+  id: string;
+  label: string;
+  width_mm: number;
+  height_mm: number; // untuk Struk dipakai sebagai tinggi minimum saat auto_height aktif
+  auto_height: boolean;
 }
 
 /** Data baris untuk token preview ({{key}} → value). */

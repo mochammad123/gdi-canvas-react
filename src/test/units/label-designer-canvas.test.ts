@@ -10,7 +10,7 @@ import {
   serializeToolboxDrag,
 } from '@/pages/label-designer/utils';
 import { LabelElement } from '@/pages/label-designer/types';
-
+import { cellShapeSize } from '@/pages/label-designer/components/cell-shape';
 const textEl = (overrides: Partial<LabelElement> = {}): LabelElement => ({
   id: 't1',
   type: 'text',
@@ -100,5 +100,32 @@ describe('label-designer canvas utils', () => {
     const next = applyAlignToElements(elements, ['a', 'b'], 'left');
     expect(next.find((e) => e.id === 'a')?.x).toBe(5);
     expect(next.find((e) => e.id === 'b')?.x).toBe(5);
+  });
+
+  it('getElementBoundsMm memakai width/height shape', () => {
+    const el: LabelElement = { id: 's1', type: 'shape', shape: 'circle', x: 3, y: 4, width: 12, height: 6 };
+    const bounds = getElementBoundsMm(el);
+    expect(bounds.width).toBe(12);
+    expect(bounds.height).toBe(6);
+    expect(bounds.bottom).toBe(10);
+  });
+
+  it('parseToolboxDrag menerima elemen shape', () => {
+    expect(parseToolboxDrag(serializeToolboxDrag({ type: 'shape' }))).toEqual({ type: 'shape' });
+  });
+
+  it('cellShapeSize: auto, satu sisi, dan clamp ke area sel', () => {
+    // auto: ikut tinggi baris (10 - 2*1 = 8)
+    expect(cellShapeSize({}, 20, 10, 1)).toEqual({ widthMm: 8, heightMm: 8 });
+    // auto dibatasi lebar sel (6 - 2*1 = 4)
+    expect(cellShapeSize({}, 6, 10, 1)).toEqual({ widthMm: 4, heightMm: 4 });
+    // hanya lebar -> persegi
+    expect(cellShapeSize({ cellShapeWidth: 6 }, 20, 10, 1)).toEqual({ widthMm: 6, heightMm: 6 });
+    // hanya tinggi -> persegi
+    expect(cellShapeSize({ cellShapeHeight: 7 }, 20, 10, 1)).toEqual({ widthMm: 7, heightMm: 7 });
+    // manual lebar != tinggi
+    expect(cellShapeSize({ cellShapeWidth: 10, cellShapeHeight: 4 }, 20, 10, 1)).toEqual({ widthMm: 10, heightMm: 4 });
+    // di-clamp ke area sel
+    expect(cellShapeSize({ cellShapeWidth: 200, cellShapeHeight: 200 }, 20, 10, 1)).toEqual({ widthMm: 18, heightMm: 8 });
   });
 });

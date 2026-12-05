@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LabelElement, LabelTemplate } from '../types';
-import { AlignAction, applyAlignToElements, cloneElementsWithOffset, reorderElements } from '../utils';
+import { AlignAction, alignElementsToPaper, applyAlignToElements, cloneElementsWithOffset, reorderElements, type PaperAlignH } from '../utils';
 
 export interface ContextMenuState {
   x: number;
@@ -119,6 +119,19 @@ export const useSelectionClipboard = ({
     [selectedIds, recordCurrentState, setTemplate]
   );
 
+  const handleAlignToPaperH = useCallback(
+    (action: PaperAlignH) => {
+      if (selectedIds.length === 0) return;
+      recordCurrentState();
+      setTemplate((prev) => ({
+        ...prev,
+        elements: alignElementsToPaper(prev.elements, selectedIds, prev.width_mm, prev.paper_padding_mm, action),
+      }));
+      setContextMenu(null);
+    },
+    [selectedIds, recordCurrentState, setTemplate]
+  );
+
   const handleReorderSelected = useCallback(
     (direction: 'front' | 'back' | 'forward' | 'backward') => {
       if (selectedIds.length === 0) return;
@@ -174,8 +187,8 @@ export const useSelectionClipboard = ({
           if (!ids.has(el.id) || el.locked) return el;
           return {
             ...el,
-            x: Math.max(0, Math.min(prev.width_mm - 2, snapValue(el.x + dxMm))),
-            y: Math.max(0, Math.min(prev.height_mm - 2, snapValue(el.y + dyMm))),
+            x: snapValue(el.x + dxMm),
+            y: snapValue(el.y + dyMm),
           };
         }),
       }));
@@ -281,6 +294,7 @@ export const useSelectionClipboard = ({
     handlePasteClipboard,
     handleDuplicateSelected,
     handleAlignSelected,
+    handleAlignToPaperH,
     handleReorderSelected,
     handleToggleLockSelected,
     handleContextMenu,
