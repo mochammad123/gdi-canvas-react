@@ -13,14 +13,17 @@ export const sanitizeTemplate = (template: LabelTemplate): LabelTemplate => ({
   orientation: template.orientation,
   paper_padding_mm: normalizePaperPadding(template.paper_padding_mm),
   pagination: template.pagination,
-  elements: template.elements.map((el) => ({
-    ...el,
-    x: Number(el.x) || 0,
-    y: Number(el.y) || 0,
-    fontSize: el.fontSize !== undefined ? Number(el.fontSize) || 10 : undefined,
-    width: el.width !== undefined ? Number(el.width) || (el.type === 'line' ? 76 : el.type === 'shape' ? 20 : 34) : undefined,
-    height: el.height !== undefined ? Number(el.height) || (el.type === 'shape' ? 20 : 7.5) : undefined,
-  })),
+  elements: template.elements.map((el) => {
+    const { locked: _locked, ...rest } = el;
+    return {
+      ...rest,
+      x: Number(el.x) || 0,
+      y: Number(el.y) || 0,
+      fontSize: el.fontSize !== undefined ? Number(el.fontSize) || 10 : undefined,
+      width: el.width !== undefined ? Number(el.width) || (el.type === 'line' ? 76 : el.type === 'shape' ? 20 : 34) : undefined,
+      height: el.height !== undefined ? Number(el.height) || (el.type === 'shape' ? 20 : 7.5) : undefined,
+    };
+  }),
 });
 
 /** Slug aman untuk nama file export dari nama dokumen. */

@@ -10,8 +10,9 @@ import { env } from './lib/variables/env';
 const useMockApi = env.VITE_ENVIRONTMENT === 'DEVELOPMENT' && env.VITE_USE_MOCK_API === 'true';
 
 if (useMockApi) {
-  import('@/test/mocks/browser').then(({ server }) => {
-    server.start({ onUnhandledRequest: 'error' });
+  import('@/test/mocks/browser').then(async ({ server }) => {
+    const { onUnhandledRequest } = await import('@/test/mocks/on-unhandled-request');
+    await server.start({ onUnhandledRequest });
   });
 }
 

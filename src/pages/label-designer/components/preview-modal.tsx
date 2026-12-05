@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LabelElement, LabelTemplate, PrintRegion, TokenData } from '../types';
 import {
   buildBandPaginationLayout,
+  buildDummyDocument,
   buildFlowSegments,
   buildPaginationLayout,
   estimateTableSliceEndY,
-  FORMULIR_SAMPLE_DOC,
   formatMergeTokens,
-  getElementBoundsMm,
   paginationActive,
+  getElementBoundsMm,
   planPagesForDocument,
   repeatTableHeaderOnPage,
   resolvePaginationFlowTarget,
@@ -117,15 +117,7 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({ open, template, onCl
   const paginatedPreview = paginationActive(template);
   const flowTarget = useMemo(() => resolvePaginationFlowTarget(template), [template]);
 
-  const previewDoc = useMemo((): TokenData => {
-    if (flowTarget?.kind === 'band') return FORMULIR_SAMPLE_DOC;
-    const table = flowTarget?.detailTable;
-    if (!table) return {};
-    const keys = table.columns?.map((c) => c.key) ?? ['col'];
-    const rows = Array.from({ length: 40 }, (_, i) => Object.fromEntries(keys.map((k) => [k, `${k} baris ${i + 1}`])));
-    const dataKey = table.dataKey ?? 'data';
-    return { [dataKey]: rows };
-  }, [flowTarget]);
+  const previewDoc = useMemo((): TokenData => buildDummyDocument(template), [template]);
 
   const pagePlans = useMemo(
     () => (paginatedPreview && flowTarget ? planPagesForDocument(template, previewDoc, repeatTableHeaderOnPage(template)) : []),
@@ -253,11 +245,12 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({ open, template, onCl
   }, [open, onClose]);
 
   const loopBand = template.elements.find((el) => el.type === 'band');
-  const sampleItems: TokenData[] = [
-    { kain: 'Cotton Combed 30s Cocomelon', qty: '5', harga: 'Rp 2.500.000' },
-    { kain: 'Cotton Fleece CocoManggo', qty: '6', harga: 'Rp 3.100.000' },
-    { kain: 'Baby Terry Jet Black', qty: '3', harga: 'Rp 1.550.000' },
-  ];
+  const sampleItems: TokenData[] = useMemo(() => {
+    if (!loopBand || paginationActive(template)) return [];
+    const bandKey = loopBand.dataKey ?? 'data';
+    const raw = previewDoc[bandKey];
+    return Array.isArray(raw) ? (raw as TokenData[]) : [];
+  }, [loopBand, previewDoc, template]);
   const bHeight = loopBand?.height || 8.0;
   const isChildOfBand = new Set<string>();
   const bandChildren: LabelElement[] = [];

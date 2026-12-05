@@ -27,6 +27,12 @@ interface HeaderToolbarProps {
   onExportJSON: () => void;
   onUpdateTemplateName: (name: string) => void;
   onOpenPreview: () => void;
+  trayOnline?: boolean;
+  trayPort?: number;
+  trayVersion?: string;
+  trayLoading?: boolean;
+  onRefreshTray?: () => void;
+  onOpenGdiPreview?: () => void;
   presets: TemplatePreset[];
   onUploadPresetJSON: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onApplyPreset: (id: string) => void;
@@ -71,6 +77,12 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   onExportJSON,
   onUpdateTemplateName,
   onOpenPreview,
+  trayOnline = false,
+  trayPort,
+  trayVersion,
+  trayLoading = false,
+  onRefreshTray,
+  onOpenGdiPreview,
   presets,
   onUploadPresetJSON,
   onApplyPreset,
@@ -187,6 +199,28 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
         <div className="min-w-0 flex-1 md:hidden" />
 
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onRefreshTray}
+            disabled={!onRefreshTray || trayLoading}
+            title={
+              trayOnline
+                ? `Print Tray online (port ${trayPort ?? '—'}${trayVersion ? `, v${trayVersion}` : ''}). Klik untuk refresh.`
+                : 'Print Tray offline — install/jalankan GO Knitto Print Tray di PC ini (port 8367). Klik untuk coba lagi.'
+            }
+            className="flex h-8 max-w-[11rem] items-center gap-1.5 rounded-control border border-ink-300 bg-ink-0 px-2 font-ui text-[11px] text-ink-700 transition hover:border-ink-400 disabled:opacity-60"
+          >
+            <span className={`h-2 w-2 shrink-0 rounded-full ${trayOnline ? 'bg-success-500' : 'bg-ink-300'}`} aria-hidden />
+            <span className="truncate">{trayOnline ? `Tray :${trayPort ?? 8367}` : 'Tray offline'}</span>
+          </button>
+          {trayOnline && onOpenGdiPreview && (
+            <Button variant="outline" onClick={onOpenGdiPreview} title="Preview render GDI via Print Tray">
+              <IconText>
+                <Icon name="eye" size={14} />
+                <span className="hidden lg:inline">Preview GDI</span>
+              </IconText>
+            </Button>
+          )}
           <Button variant="outline" onClick={onOpenPreview} title="Preview ukuran aktual 1:1">
             <IconText>
               <Icon name="eye" size={14} />

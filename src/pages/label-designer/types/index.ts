@@ -105,5 +105,7 @@ export interface PaperSizeOption {
   auto_height: boolean;
 }
 
-/** Data baris untuk token preview ({{key}} → value). */
-export type TokenData = Record<string, string | number | boolean | null | undefined>;
+/** Data baris untuk token preview ({{key}} → value, termasuk nested band/tabel). */
+export interface TokenData {
+  [key: string]: string | number | boolean | TokenData | TokenData[] | null | undefined;
+}

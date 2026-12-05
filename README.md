@@ -16,6 +16,7 @@ Halaman utama: `/` atau `/label-designer`.
 - **Dokumen** — preset ukuran kertas, auto-height, padding kertas, paginasi, region cetak (header/footer/halaman pertama/terakhir/flow).
 - **Edit** — drag & drop, multi-select, snap grid, undo/redo, layer panel, kunci elemen, align ke area konten kertas.
 - **Data** — token merge (`{{field}}`), preview 1:1 multi-halaman, simulasi data contoh.
+- **Print Tray (localhost)** — indikator koneksi ke **GO Knitto Print Tray** (port `8367`), **Preview GDI** dengan pilih printer + **Cetak tes** di footer modal — `template_json` inline + data dummy, tanpa upload Synology untuk draft lokal.
 - **File** — buka/import JSON, **export JSON** (nama dokumen & nama file), preset template tersimpan di `localStorage`.
 - **UI** — toolbox & properti panel (bisa di-minimize), tema terang/gelap/sistem (kertas desain tetap putih), layout responsif.
 
@@ -73,7 +74,7 @@ Salin `.env.example` → `.env`. Nilai runtime dibaca lewat `window.__ENV__` (`s
 | `VITE_APP_NAME` | Nama aplikasi |
 | `VITE_BASE_API_URL` | Base URL API (jika dipakai) |
 | `VITE_ENVIRONTMENT` | `DEVELOPMENT` / `PRODUCTION` |
-| `VITE_USE_MOCK_API` | `true` menonaktifkan PWA/service worker saat dev & mengaktifkan MSW |
+| `VITE_USE_MOCK_API` | `true` menonaktifkan PWA/service worker saat dev & mengaktifkan MSW (request ke Print Tray `127.0.0.1:8367` tetap bypass ke exe asli) |
 
 # Struktur (ringkas)
 

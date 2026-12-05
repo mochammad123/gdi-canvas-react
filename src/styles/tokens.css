@@ -112,6 +112,11 @@ html[data-theme='dark'] .label-designer-canvas-paper {
   z-index: 10000;
 }
 
+/* FieldSelect / preset dropdown — di atas modal designer (z-110) */
+.ui-popover-layer {
+  z-index: 10001;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .ui-modal-backdrop {
     opacity: 0;
@@ -138,6 +143,10 @@ html[data-theme='dark'] .label-designer-canvas-paper {
     opacity: 1;
     transform: scale(1) translateY(0);
     transition-timing-function: ease-out;
+  }
+
+  .ui-popover[data-placement='top'] {
+    transform-origin: bottom center;
   }
 
   .ui-popover {

@@ -1,7 +1,11 @@
 import clsx from 'clsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLabelDesigner } from './hooks/use-label-designer';
-import { AppDialogProvider } from './hooks/use-app-dialog';
+import { AppDialogProvider, useAppDialog } from './hooks/use-app-dialog';
+import { usePrintTray } from './hooks/use-print-tray';
+import { buildDummyDocument, isA4Template, sanitizeTemplate, slugifyTemplateFilename } from './utils';
+import { fetchPrinters, previewWithTray, printWithTray } from '../../lib/print-tray-client';
+import { GdiPreviewModal } from './components/gdi-preview-modal';
 import { AnimatedSidebarBackdrop, AnimatedSidebarSlot } from './components/animated-sidebar-slot';
 import { HeaderToolbar } from './components/header-toolbar';
 import { LayersPanel } from './components/layers-panel';
@@ -20,6 +24,17 @@ const TRANSITION = 'transition-[width] duration-200 ease-out motion-reduce:trans
 
 const LabelDesignerPage: React.FC = () => {
   const { state, func, refs } = useLabelDesigner();
+  const { confirm, alert } = useAppDialog();
+  const printTray = usePrintTray(true);
+  const [gdiPreviewOpen, setGdiPreviewOpen] = useState(false);
+  const [gdiPages, setGdiPages] = useState<string[]>([]);
+  const [gdiLoading, setGdiLoading] = useState(false);
+  const [gdiError, setGdiError] = useState<string | null>(null);
+  const [gdiPrinters, setGdiPrinters] = useState<string[]>([]);
+  const [gdiDefaultPrinter, setGdiDefaultPrinter] = useState('');
+  const [gdiPrintersLoading, setGdiPrintersLoading] = useState(false);
+  const [gdiSelectedPrinter, setGdiSelectedPrinter] = useState('');
+  const [gdiPrinting, setGdiPrinting] = useState(false);
   const hasLockedInSelection = state.template.elements.some((el) => state.selectedIds.includes(el.id) && el.locked);
   const [toolboxOpen, setToolboxOpen] = useState(() => typeof window === 'undefined' || window.matchMedia(DESKTOP_QUERY).matches);
   const [propertyOpen, setPropertyOpen] = useState(() => typeof window === 'undefined' || window.matchMedia(DESKTOP_QUERY).matches);
@@ -27,6 +42,89 @@ const LabelDesignerPage: React.FC = () => {
   const prevElementCountRef = useRef<number | null>(null);
   const canvasElementCount = state.template.elements.length;
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+
+  const buildTrayPayload = useCallback((): import('../../lib/print-tray-client').TrayPrintPayload => {
+    const tpl = sanitizeTemplate(state.template);
+    const receiptMode = !!tpl.auto_height && !isA4Template(tpl);
+    return {
+      template_name: slugifyTemplateFilename(tpl.name),
+      template_json: tpl,
+      mode: receiptMode ? ('receipt' as const) : ('label' as const),
+      data: [buildDummyDocument(tpl) as Record<string, unknown>],
+    };
+  }, [state.template]);
+
+  const handleOpenGdiPreview = useCallback(async () => {
+    if (!printTray.trayOnline) {
+      await alert({
+        title: 'Print Tray offline',
+        message: 'Jalankan GO Knitto Print Tray di PC ini (localhost:8367) lalu klik indikator Tray untuk refresh.',
+      });
+      return;
+    }
+    setGdiPreviewOpen(true);
+    setGdiLoading(true);
+    setGdiPrintersLoading(true);
+    setGdiError(null);
+    setGdiPages([]);
+    setGdiPrinters([]);
+    const fallbackPrinter = printTray.status?.default_printer ?? printTray.discovery?.defaultPrinter ?? '';
+    setGdiDefaultPrinter(fallbackPrinter);
+    setGdiSelectedPrinter(fallbackPrinter);
+
+    const loadPrinters = fetchPrinters(printTray.baseUrl)
+      .then((list) => {
+        setGdiPrinters(list.printers);
+        setGdiDefaultPrinter(list.default || fallbackPrinter);
+        const pick = list.default || list.printers[0] || fallbackPrinter;
+        setGdiSelectedPrinter(pick);
+      })
+      .catch(() => {
+        if (fallbackPrinter) {
+          setGdiPrinters([fallbackPrinter]);
+          setGdiSelectedPrinter(fallbackPrinter);
+        }
+      })
+      .finally(() => setGdiPrintersLoading(false));
+
+    try {
+      const [, pages] = await Promise.all([loadPrinters, previewWithTray(buildTrayPayload(), printTray.baseUrl)]);
+      if (pages.length === 0) {
+        setGdiError('Tray tidak mengembalikan gambar preview.');
+      } else {
+        setGdiPages(pages);
+      }
+    } catch (e) {
+      setGdiError(e instanceof Error ? e.message : 'Gagal membuat preview GDI');
+    } finally {
+      setGdiLoading(false);
+    }
+  }, [alert, buildTrayPayload, printTray.baseUrl, printTray.discovery?.defaultPrinter, printTray.status?.default_printer, printTray.trayOnline]);
+
+  const handleGdiTestPrint = useCallback(async () => {
+    if (!printTray.trayOnline || gdiPages.length === 0) return;
+    const ok = await confirm({
+      title: 'Cetak tes',
+      message: `Mencetak satu dokumen (data dummy) ke printer:\n${gdiSelectedPrinter || '(default Windows)'}`,
+      confirmLabel: 'Cetak',
+    });
+    if (!ok) return;
+
+    setGdiPrinting(true);
+    try {
+      const payload = buildTrayPayload();
+      if (gdiSelectedPrinter) payload.printer_name = gdiSelectedPrinter;
+      const res = await printWithTray(payload, printTray.baseUrl);
+      await alert({ title: 'Cetak tes', message: res.message || 'Perintah cetak terkirim.' });
+    } catch (e) {
+      await alert({
+        title: 'Cetak tes gagal',
+        message: e instanceof Error ? e.message : 'Gagal mengirim cetak ke Print Tray.',
+      });
+    } finally {
+      setGdiPrinting(false);
+    }
+  }, [alert, buildTrayPayload, confirm, gdiPages.length, gdiSelectedPrinter, printTray.baseUrl, printTray.trayOnline]);
 
   const isDesktop = () => typeof window === 'undefined' || window.matchMedia(DESKTOP_QUERY).matches;
 
@@ -113,6 +211,12 @@ const LabelDesignerPage: React.FC = () => {
         onExportJSON={() => setExportDialogOpen(true)}
         onUpdateTemplateName={func.updateTemplateName}
         onOpenPreview={() => func.setPreviewOpen(true)}
+        trayOnline={printTray.trayOnline}
+        trayPort={printTray.discovery?.port}
+        trayVersion={printTray.discovery?.version}
+        trayLoading={printTray.loading}
+        onRefreshTray={() => void printTray.refresh()}
+        onOpenGdiPreview={() => void handleOpenGdiPreview()}
         presets={state.presets}
         onUploadPresetJSON={func.handleUploadPresetJSON}
         onApplyPreset={func.handleApplyPreset}
@@ -245,6 +349,21 @@ const LabelDesignerPage: React.FC = () => {
       )}
 
       <PreviewModal open={state.previewOpen} template={state.template} onClose={() => func.setPreviewOpen(false)} />
+
+      <GdiPreviewModal
+        open={gdiPreviewOpen}
+        pages={gdiPages}
+        loading={gdiLoading}
+        error={gdiError}
+        printers={gdiPrinters}
+        defaultPrinter={gdiDefaultPrinter}
+        printersLoading={gdiPrintersLoading}
+        selectedPrinter={gdiSelectedPrinter}
+        onChangePrinter={setGdiSelectedPrinter}
+        printing={gdiPrinting}
+        onTestPrint={() => void handleGdiTestPrint()}
+        onClose={() => setGdiPreviewOpen(false)}
+      />
 
       <ExportJsonDialog
         open={exportDialogOpen}

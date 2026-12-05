@@ -10,3 +10,4 @@ export * from './element-tree';
 export * from './pagination-band';
 export * from './tokens';
 export * from './paper-layout';
+export * from './build-dummy-document';

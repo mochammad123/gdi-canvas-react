@@ -30,12 +30,14 @@ const MENU_GAP = 6;
 const MENU_MIN_WIDTH = 160;
 const MENU_MIN_HEIGHT = 120;
 const MENU_MAX_HEIGHT = 320;
+const MENU_ROW_HEIGHT = 36;
 const VIEWPORT_MARGIN = 8;
 
 type MenuPosition = {
   left: number;
   width: number;
   maxHeight: number;
+  placement: 'top' | 'bottom';
   top?: number;
   bottom?: number;
 };
@@ -82,18 +84,22 @@ export const FieldSelect: React.FC<FieldSelectProps> = ({
     const left = Math.min(Math.max(VIEWPORT_MARGIN, rect.left), maxLeft);
     const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_MARGIN;
     const spaceAbove = rect.top - MENU_GAP - VIEWPORT_MARGIN;
-    const flip = spaceBelow < MENU_MIN_HEIGHT && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(MENU_MIN_HEIGHT, Math.min(MENU_MAX_HEIGHT, flip ? spaceAbove : spaceBelow));
+    const desiredHeight = Math.min(MENU_MAX_HEIGHT, Math.max(MENU_MIN_HEIGHT, options.length * MENU_ROW_HEIGHT + 12));
+    const flip = spaceBelow < desiredHeight && spaceAbove >= spaceBelow;
+    const sideSpace = flip ? spaceAbove : spaceBelow;
+    const maxHeight = Math.max(80, Math.min(MENU_MAX_HEIGHT, desiredHeight, sideSpace));
 
     setPosition(
-      flip ? { left, width, maxHeight, bottom: window.innerHeight - rect.top + MENU_GAP } : { left, width, maxHeight, top: rect.bottom + MENU_GAP }
+      flip
+        ? { left, width, maxHeight, placement: 'top', bottom: window.innerHeight - rect.top + MENU_GAP }
+        : { left, width, maxHeight, placement: 'bottom', top: rect.bottom + MENU_GAP }
     );
-  }, []);
+  }, [options.length]);
 
   useLayoutEffect(() => {
     if (!open) return;
     updatePosition();
-  }, [open, updatePosition]);
+  }, [open, updatePosition, options.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -106,7 +112,7 @@ export const FieldSelect: React.FC<FieldSelectProps> = ({
       if (e.target instanceof Node && menuRef.current?.contains(e.target)) return;
       setOpen(false);
     };
-    const onResize = () => setOpen(false);
+    const onResize = () => updatePosition();
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
@@ -121,7 +127,7 @@ export const FieldSelect: React.FC<FieldSelectProps> = ({
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onEscape);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   const openMenu = () => {
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
@@ -227,14 +233,16 @@ export const FieldSelect: React.FC<FieldSelectProps> = ({
             role="listbox"
             aria-label={accessibleName}
             data-state={presenceState(menuVisible)}
+            data-placement={position.placement}
             style={{
               left: position.left,
               top: position.top,
               bottom: position.bottom,
               width: position.width,
               maxHeight: position.maxHeight,
+              zIndex: 10001,
             }}
-            className="ui-popover scroll-thin fixed z-70 overflow-y-auto rounded-card border border-ink-200 bg-ink-0 py-1 shadow-e2 motion-reduce:transition-none"
+            className="ui-popover ui-popover-layer scroll-thin fixed overflow-y-auto rounded-card border border-ink-200 bg-ink-0 py-1 shadow-e2 motion-reduce:transition-none"
           >
             {options.length === 0 && <p className="px-3 py-2 font-ui text-[11px] text-ink-400">Tidak ada pilihan.</p>}
             {options.map((opt, index) => {
