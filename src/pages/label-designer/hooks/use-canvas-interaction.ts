@@ -28,7 +28,10 @@ interface UseCanvasInteractionParams {
   setFuture: React.Dispatch<React.SetStateAction<LabelTemplate[]>>;
   closeContextMenu: () => void;
   onDropAddElement: (type: LabelElement['type'], text?: string, position?: { x: number; y: number }) => void;
+  autoHeight?: boolean;
 }
+
+const AUTO_HEIGHT_MAX_MM = 2000;
 
 export const useCanvasInteraction = ({
   template,
@@ -44,6 +47,7 @@ export const useCanvasInteraction = ({
   setFuture,
   closeContextMenu,
   onDropAddElement,
+  autoHeight = false,
 }: UseCanvasInteractionParams) => {
   const [alignmentGuides, setAlignmentGuides] = useState<AlignmentGuide[]>([]);
   const [marquee, setMarquee] = useState<MarqueeRectMm | null>(null);
@@ -127,11 +131,27 @@ export const useCanvasInteraction = ({
     setEditingTextId(null);
   }, [editingTextId, setTemplate, setEditingTextId]);
 
+  const handleKeyboardSelect = useCallback(
+    (element: LabelElement, additive: boolean) => {
+      if (editingTextId) return;
+      closeContextMenu();
+      let nextSelected = selectedIdsRef.current;
+      if (additive) {
+        nextSelected = nextSelected.includes(element.id) ? nextSelected.filter((id) => id !== element.id) : [...nextSelected, element.id];
+      } else {
+        nextSelected = [element.id];
+      }
+      setSelectedIds(nextSelected);
+    },
+    [editingTextId, closeContextMenu, selectedIdsRef, setSelectedIds]
+  );
+
   const handlePointerDown = useCallback(
     (e: React.PointerEvent, element: LabelElement) => {
       e.stopPropagation();
       if (editingTextId) return;
       closeContextMenu();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
 
       const additive = e.ctrlKey || e.metaKey;
       let nextSelected = selectedIdsRef.current;
@@ -201,8 +221,8 @@ export const useCanvasInteraction = ({
             if (!start) return el;
             return {
               ...el,
-              x: Math.max(0, Math.min(prev.width_mm - 2, start.x + deltaMmX)),
-              y: Math.max(0, Math.min(prev.height_mm - 2, start.y + deltaMmY)),
+              x: Math.round((start.x + deltaMmX) * 10) / 10,
+              y: Math.round((start.y + deltaMmY) * 10) / 10,
             };
           });
 
@@ -251,7 +271,7 @@ export const useCanvasInteraction = ({
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
     },
-    [template, scale, snapGrid, setHistory, setFuture, editingTextId, closeContextMenu, selectedIdsRef, setSelectedIds, setTemplate]
+    [template, scale, snapGrid, autoHeight, setHistory, setFuture, editingTextId, closeContextMenu, selectedIdsRef, setSelectedIds, setTemplate]
   );
 
   const handleResizePointerDown = useCallback(
@@ -259,6 +279,7 @@ export const useCanvasInteraction = ({
       e.stopPropagation();
       e.preventDefault();
       if (editingTextId || element.locked) return;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
 
       setSelectedIds([element.id]);
       isDraggingRef.current = false;
@@ -275,7 +296,14 @@ export const useCanvasInteraction = ({
           isDraggingRef.current = true;
         }
 
-        const updates = applyResize(startElement, handle, deltaMmX, deltaMmY, template.width_mm, template.height_mm);
+        const updates = applyResize(
+          startElement,
+          handle,
+          deltaMmX,
+          deltaMmY,
+          template.width_mm,
+          autoHeight ? AUTO_HEIGHT_MAX_MM : template.height_mm
+        );
         setTemplate((prev) => ({
           ...prev,
           elements: prev.elements.map((el) => (el.id === element.id ? { ...el, ...updates } : el)),
@@ -294,13 +322,14 @@ export const useCanvasInteraction = ({
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
     },
-    [template, scale, setHistory, setFuture, editingTextId, setSelectedIds, setTemplate]
+    [template, scale, autoHeight, setHistory, setFuture, editingTextId, setSelectedIds, setTemplate]
   );
 
   const handleMarqueeStart = useCallback(
     (e: React.PointerEvent) => {
       if (e.target !== e.currentTarget) return;
       if (editingTextId) handleCommitTextEdit();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
 
       const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
       const startXmm = (e.clientX - rect.left) / scale;
@@ -339,16 +368,16 @@ export const useCanvasInteraction = ({
   );
 
   const handleCanvasMouseMove = useCallback(
-    (e: React.MouseEvent) => {
+    (e: React.PointerEvent) => {
       const node = canvasRef.current;
       if (!node) return;
       const rect = node.getBoundingClientRect();
       setMouseMm({
-        x: Math.max(0, Math.min(template.width_mm, (e.clientX - rect.left) / scale)),
-        y: Math.max(0, Math.min(template.height_mm, (e.clientY - rect.top) / scale)),
+        x: (e.clientX - rect.left) / scale,
+        y: (e.clientY - rect.top) / scale,
       });
     },
-    [scale, template.width_mm, template.height_mm]
+    [scale, template.width_mm, template.height_mm, autoHeight]
   );
 
   const handleCanvasMouseLeave = useCallback(() => setMouseMm(null), []);
@@ -391,6 +420,7 @@ export const useCanvasInteraction = ({
     handleCancelTextEdit,
     handlePointerDown,
     handleResizePointerDown,
+    handleKeyboardSelect,
     handleMarqueeStart,
     handleCanvasMouseMove,
     handleCanvasMouseLeave,

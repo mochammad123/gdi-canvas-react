@@ -62,6 +62,9 @@ export const getElementBoundsMm = (el: LabelElement): ElementBoundsMm => {
   } else if (el.type === 'band') {
     width = Number(el.width) || 72;
     height = Number(el.height) || 8.0;
+  } else if (el.type === 'shape') {
+    width = Number(el.width) || 20;
+    height = Number(el.height) || 20;
   }
 
   return {
@@ -132,8 +135,8 @@ export const applyResize = (
   handle: ResizeHandle,
   deltaMmX: number,
   deltaMmY: number,
-  canvasWidthMm: number,
-  canvasHeightMm: number
+  _canvasWidthMm: number,
+  _canvasHeightMm: number
 ): Partial<LabelElement> => {
   const bounds = getElementBoundsMm(element);
   let { left, top, width, height } = bounds;
@@ -153,9 +156,6 @@ export const applyResize = (
     top = top + (height - nextH);
     height = nextH;
   }
-
-  left = Math.max(0, Math.min(canvasWidthMm - minW, left));
-  top = Math.max(0, Math.min(canvasHeightMm - minH, top));
 
   const rounded = {
     x: Math.round(left * 10) / 10,

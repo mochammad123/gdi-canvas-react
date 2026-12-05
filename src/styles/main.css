@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@knittotextile/react-ui/styles';
+@import './tokens.css';
 
 html,
 body,
@@ -8,7 +9,7 @@ body,
   height: 100vh;
   font-size: 16px;
   font-weight: 400;
-  @apply font-open-sans bg-greyish-bright-white text-black-100 dark:bg-black-100 dark:text-greyish-semi-white;
+  @apply font-ui bg-ink-25 text-ink-800;
 }
 
 th,

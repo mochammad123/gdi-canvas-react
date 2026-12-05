@@ -1,171 +1,129 @@
 import React from 'react';
-import { Button, Typography } from '@knittotextile/react-ui';
-import InputwithLabel from '@/components/ui/inputs/input-with-label';
 import { ElementSectionProps } from './types';
+import { TextAlign } from '../../types';
+import { Field, FieldSelect, Section, SectionHeader, Segmented } from '../../ui';
+import { Icon } from '../icons';
+
+const FONT_OPTIONS = [
+  { value: 'Arial', label: 'Arial' },
+  { value: 'Tahoma', label: 'Tahoma' },
+  { value: 'Verdana', label: 'Verdana' },
+  { value: 'Courier New', label: 'Courier New' },
+];
+
+const ALIGN_OPTIONS: { value: TextAlign; label: React.ReactNode; title: string }[] = [
+  { value: 'left', label: <Icon name="alignLeft" size={13} />, title: 'Rata kiri' },
+  { value: 'center', label: <Icon name="alignCenter" size={13} />, title: 'Rata tengah' },
+  { value: 'right', label: <Icon name="alignRight" size={13} />, title: 'Rata kanan' },
+];
 
 export const SectionText: React.FC<ElementSectionProps> = ({ element, onUpdate }) => {
   if (element.type !== 'text') return null;
 
   return (
-    <div className="space-y-3">
-      <InputwithLabel
-        label="Isi Teks / Tag:"
-        type="text"
-        value={element.text || ''}
-        onChange={(e) => onUpdate({ text: e.target.value })}
-        classNameInput="h-9! py-1! text-xs bg-white font-medium"
-        placeholder="Ketik teks atau pilih tag di bawah..."
-      />
-
-      <div className="flex flex-col gap-y-0.5">
-        <Typography as="global-report-title" className="inline-block text-black-100">
-          Jenis Font:
-        </Typography>
-        <select
-          value={element.fontFamily || 'Arial'}
-          onChange={(e) => onUpdate({ fontFamily: e.target.value })}
-          className="w-full h-9 px-2 text-xs bg-white font-medium border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-navy-500"
-        >
-          <option value="Arial">Arial (Standar Thermal)</option>
-          <option value="Tahoma">Tahoma (Bagus untuk Dot Matrix / TM-U220)</option>
-          <option value="Verdana">Verdana (Bagus untuk Dot Matrix / TM-U220)</option>
-          <option value="Courier New">Courier New (Monospaced)</option>
-        </select>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 items-start">
-        <InputwithLabel
-          label="Ukuran Font (px):"
-          type="number"
-          step="1"
-          min="1"
-          max="72"
-          value={element.fontSize ?? ''}
-          onChange={(e) => {
-            const val = e.target.value;
-            onUpdate({ fontSize: val === '' ? undefined : Number(val) });
-          }}
-          onBlur={() => {
-            if (element.fontSize === undefined || Number(element.fontSize) < 1) {
-              onUpdate({ fontSize: 10 });
-            }
-          }}
-          classNameInput="h-9! py-1! text-xs bg-white font-medium"
-        />
-
-        <div className="flex flex-col gap-y-0.5">
-          <Typography as="global-report-title" className="inline-block text-black-100">
-            Format:
-          </Typography>
-          <Button
-            type="button"
-            size="sm"
-            variant={element.bold ? 'contain' : 'outline'}
-            color="navy"
-            rounded
-            onClick={() => onUpdate({ bold: !element.bold })}
-            className="w-full h-9! flex items-center justify-center text-xs font-bold"
-          >
-            B (Tebal)
-          </Button>
+    <>
+      <Section>
+        <SectionHeader title="TEKS" tail="OPEN SANS" />
+        <div className="flex w-full gap-2">
+          <FieldSelect
+            className="min-w-0 flex-1"
+            inlineLabel="FONT"
+            value={element.fontFamily || 'Arial'}
+            onChange={(value) => onUpdate({ fontFamily: value })}
+            options={FONT_OPTIONS}
+            aria-label="Jenis font teks"
+          />
+          <Field
+            className="w-20 shrink-0"
+            inlineLabel="SIZE"
+            type="number"
+            min={1}
+            max={72}
+            step={1}
+            value={element.fontSize ?? ''}
+            onChange={(e) => {
+              const val = e.target.value;
+              onUpdate({ fontSize: val === '' ? undefined : Number(val) });
+            }}
+            onBlur={() => {
+              if (element.fontSize === undefined || Number(element.fontSize) < 1) onUpdate({ fontSize: 10 });
+            }}
+            aria-label="Ukuran font teks"
+          />
         </div>
-      </div>
-
-      <div className="flex flex-col gap-y-1">
-        <Typography as="global-report-title" className="inline-block text-black-100">
-          Perataan Teks (Align):
-        </Typography>
-        <div className="grid grid-cols-3 gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant={!element.align || element.align === 'left' ? 'contain' : 'outline'}
-            color="navy"
-            rounded
-            onClick={() => onUpdate({ align: 'left' })}
-            className="w-full h-9! flex items-center justify-center text-xs font-medium gap-1"
-            title="Rata Kiri"
-          >
-            <span>⇤</span>
-            <span>Kiri</span>
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            variant={element.align === 'center' ? 'contain' : 'outline'}
-            color="navy"
-            rounded
-            onClick={() => {
+        <div className="flex w-full items-end gap-2">
+          <Segmented
+            label="ALIGN"
+            grow
+            options={ALIGN_OPTIONS}
+            value={element.align || 'left'}
+            onChange={(align) => {
+              if (align === 'left') {
+                onUpdate({ align });
+                return;
+              }
               const w = element.width || Math.max(20, Math.round(80 - (element.x || 0) - 2));
               const h = element.height || Math.max(3, ((element.fontSize || 10) / 4) * 1.2);
-              onUpdate({ align: 'center', width: w, height: h });
+              onUpdate({ align, width: w, height: h });
             }}
-            className="w-full h-9! flex items-center justify-center text-xs font-medium gap-1"
-            title="Rata Tengah"
-          >
-            <span>↔</span>
-            <span>Tengah</span>
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            variant={element.align === 'right' ? 'contain' : 'outline'}
-            color="navy"
-            rounded
-            onClick={() => {
-              const w = element.width || Math.max(20, Math.round(80 - (element.x || 0) - 2));
-              const h = element.height || Math.max(3, ((element.fontSize || 10) / 4) * 1.2);
-              onUpdate({ align: 'right', width: w, height: h });
-            }}
-            className="w-full h-9! flex items-center justify-center text-xs font-medium gap-1"
-            title="Rata Kanan"
-          >
-            <span>⇥</span>
-            <span>Kanan</span>
-          </Button>
+          />
+          <Segmented
+            label="STYLE"
+            ariaLabel="Ketebalan teks"
+            value={element.bold ? 'bold' : 'regular'}
+            onChange={(value) => onUpdate({ bold: value === 'bold' })}
+            options={[
+              { value: 'regular', label: 'Regular' },
+              { value: 'bold', label: 'Bold' },
+            ]}
+          />
         </div>
-      </div>
+      </Section>
 
-      <div className="grid grid-cols-2 gap-3 items-start">
-        <InputwithLabel
-          label="Lebar Area (mm):"
-          type="number"
-          step="0.5"
-          min="5"
-          value={element.width ?? ''}
-          onChange={(e) => {
-            const val = e.target.value;
-            onUpdate({ width: val === '' ? undefined : Number(val) });
-          }}
-          onBlur={() => {
-            if (element.width !== undefined && Number(element.width) < 5) onUpdate({ width: 5 });
-          }}
-          classNameInput="h-9! py-1! text-xs bg-white font-medium"
-          placeholder="Auto"
-        />
-        <InputwithLabel
-          label="Tinggi Area (mm):"
-          type="number"
-          step="0.5"
-          min="2"
-          value={element.height ?? ''}
-          onChange={(e) => {
-            const val = e.target.value;
-            onUpdate({ height: val === '' ? undefined : Number(val) });
-          }}
-          onBlur={() => {
-            if (element.height !== undefined && Number(element.height) < 2) onUpdate({ height: 2 });
-          }}
-          classNameInput="h-9! py-1! text-xs bg-white font-medium"
-          placeholder="Auto"
-        />
-      </div>
-      <Typography as="global-hint" className="text-[10px] text-slate-400 -mt-1 block">
-        Atur lebar & tinggi kotak teks (mm). Kosongkan untuk ukuran otomatis dari isi teks.
-        {(element.align === 'center' || element.align === 'right') && ' Align tengah/kanan memakai lebar area.'}
-      </Typography>
-    </div>
+      <Section>
+        <SectionHeader title="KOTAK" tail="MM" />
+        <div className="flex w-full gap-2">
+          <Field
+            className="min-w-0 flex-1"
+            inlineLabel="LEBAR"
+            type="number"
+            min={5}
+            step={0.5}
+            value={element.width ?? ''}
+            placeholder="Auto"
+            suffix="mm"
+            onChange={(e) => {
+              const val = e.target.value;
+              onUpdate({ width: val === '' ? undefined : Number(val) });
+            }}
+            onBlur={() => {
+              if (element.width !== undefined && Number(element.width) < 5) onUpdate({ width: 5 });
+            }}
+            aria-label="Lebar area teks (mm)"
+          />
+          <Field
+            className="min-w-0 flex-1"
+            inlineLabel="TINGGI"
+            type="number"
+            min={2}
+            step={0.5}
+            value={element.height ?? ''}
+            placeholder="Auto"
+            suffix="mm"
+            onChange={(e) => {
+              const val = e.target.value;
+              onUpdate({ height: val === '' ? undefined : Number(val) });
+            }}
+            onBlur={() => {
+              if (element.height !== undefined && Number(element.height) < 2) onUpdate({ height: 2 });
+            }}
+            aria-label="Tinggi area teks (mm)"
+          />
+        </div>
+        <p className="font-ui text-[10px] leading-snug text-ink-400">
+          Kosongkan untuk ukuran otomatis dari isi teks. Align tengah/kanan memakai lebar area.
+        </p>
+      </Section>
+    </>
   );
 };

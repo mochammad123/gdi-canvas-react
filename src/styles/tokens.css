@@ -1,0 +1,277 @@
+@theme {
+  --color-ink-0: #ffffff;
+  --color-ink-25: #f7f7fc;
+  --color-ink-50: #eff0f6;
+  --color-ink-100: #e9ebef;
+  --color-ink-200: #d2d2d4;
+  --color-ink-300: #b7becb;
+  --color-ink-400: #8e8f93;
+  --color-ink-500: #6b7280;
+  --color-ink-600: #4a4c51;
+  --color-ink-700: #292c35;
+  --color-ink-800: #1d1f26;
+  --color-ink-900: #000000;
+
+  --color-brand-50: #f6f6ff;
+  --color-brand-100: #eceeff;
+  --color-brand-200: #d5d8ee;
+  --color-brand-300: #b6bbe0;
+  --color-brand-400: #8b92cc;
+  --color-brand-500: #616bb0;
+  --color-brand-600: #414a94;
+  --color-brand-700: #2f3574;
+  --color-brand-800: #1c2456;
+  --color-brand-900: #0f163f;
+
+  --color-success-surface: #e9f9ef;
+  --color-success-500: #22c55e;
+  --color-success-600: #16a34a;
+  --color-warning-surface: #f9e1d6;
+  --color-warning-500: #c4592a;
+  --color-danger-surface: #fdeaea;
+  --color-danger-500: #dc2626;
+  --color-accent-surface: #eef5f1;
+  --color-accent-500: #6da984;
+
+  --font-ui: 'Open Sans', sans-serif;
+  --font-num: 'Source Sans 3', sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-sheet: 12px;
+
+  --shadow-e1: 0 1px 2px #0f163f0a;
+  --shadow-e2: 0 2px 6px #0f163f0f;
+  --shadow-e3: 0 4px 14px #0f163f14;
+}
+
+html.dark,
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-ink-0: #1d1f26;
+  --color-ink-25: #252830;
+  --color-ink-50: #2c303a;
+  --color-ink-100: #363b47;
+  --color-ink-200: #4a4f5c;
+  --color-ink-300: #6b7280;
+  --color-ink-400: #9ca3af;
+  --color-ink-500: #b7becb;
+  --color-ink-600: #d2d5dc;
+  --color-ink-700: #e5e7eb;
+  --color-ink-800: #f3f4f6;
+  --color-ink-900: #ffffff;
+
+  --color-brand-50: #1c2456;
+  --color-brand-100: #2f3574;
+  --color-brand-200: #414a94;
+  --color-brand-300: #616bb0;
+  --color-brand-400: #8b92cc;
+  --color-brand-500: #b6bbe0;
+  --color-brand-600: #d5d8ee;
+  --color-brand-700: #eceeff;
+  --color-brand-800: #f6f6ff;
+  --color-brand-900: #ffffff;
+
+  --color-success-surface: #14351f;
+  --color-warning-surface: #3d2418;
+  --color-danger-surface: #3f1414;
+  --color-accent-surface: #1a2e24;
+
+  --shadow-e1: 0 1px 2px #00000040;
+  --shadow-e2: 0 2px 6px #00000050;
+  --shadow-e3: 0 4px 14px #00000055;
+}
+
+/* Kertas canvas = pratinjau cetak; blok tabel/area berulang tetap warna tema terang. */
+html.dark .label-designer-canvas-paper,
+html[data-theme='dark'] .label-designer-canvas-paper {
+  --color-brand-50: #f6f6ff;
+  --color-brand-100: #eceeff;
+  --color-brand-200: #d5d8ee;
+  --color-brand-300: #b6bbe0;
+  --color-brand-400: #8b92cc;
+  --color-brand-500: #616bb0;
+  --color-brand-600: #414a94;
+  --color-brand-700: #2f3574;
+  --color-brand-800: #1c2456;
+  --color-brand-900: #0f163f;
+
+  --color-ink-200: #d2d2d4;
+  --color-ink-300: #b7becb;
+
+  --color-warning-surface: #f9e1d6;
+  --color-warning-500: #c4592a;
+}
+
+/* Theme toggle di header kanan atas — menu dropdown rata kanan trigger. */
+.label-designer-theme-toggle .theme-toggle__menu {
+  left: auto;
+  right: 0;
+  z-index: 10000;
+}
+
+/* FieldSelect / preset dropdown — di atas modal designer (z-110) */
+.ui-popover-layer {
+  z-index: 10001;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-modal-backdrop {
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+
+  .ui-modal-backdrop[data-state='open'] {
+    opacity: 1;
+  }
+
+  .ui-modal-backdrop[data-state='closed'] {
+    pointer-events: none;
+  }
+
+  .ui-modal-panel {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+    transition:
+      opacity 200ms ease-in,
+      transform 200ms ease-in;
+  }
+
+  .ui-modal-panel[data-state='open'] {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    transition-timing-function: ease-out;
+  }
+
+  .ui-popover[data-placement='top'] {
+    transform-origin: bottom center;
+  }
+
+  .ui-popover {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+    transform-origin: top center;
+    transition:
+      opacity 160ms ease-in,
+      transform 160ms ease-in;
+  }
+
+  .ui-popover[data-state='open'] {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    transition-timing-function: ease-out;
+  }
+
+  .ui-popover[data-state='closed'] {
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-modal-backdrop,
+  .ui-modal-panel,
+  .ui-popover {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+#preview-print-mount {
+  display: none;
+}
+
+/* Preview 1:1 — cetak browser: lembar dipindah ke #preview-print-mount saat beforeprint. */
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  body > *:not(#preview-print-mount) {
+    display: none !important;
+  }
+
+  #preview-print-mount {
+    display: block !important;
+  }
+
+  #preview-print-mount .preview-print-sheet {
+    margin: 0;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  /* Semua kontrol interaktif memakai cursor pointer saat hover. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not(:disabled),
+  [role='menuitem']:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label:has(input[type='checkbox']:not(:disabled)),
+  label:has(input[type='file']:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  /* Label yang menempel ke input teks/angka: kursor teks, bukan default. */
+  label:has(+ input:not([type='checkbox']):not([type='file']):not(:disabled)) {
+    cursor: text;
+  }
+
+  button:disabled,
+  select:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
+/* Scrollbar tipis (thin) untuk seluruh panel aplikasi. */
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-300) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--color-ink-300);
+    border-radius: 9999px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-ink-400);
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
