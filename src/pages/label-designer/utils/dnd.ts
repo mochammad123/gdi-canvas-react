@@ -11,7 +11,7 @@ export const parseToolboxDrag = (raw: string): ToolboxDragPayload | null => {
   try {
     const parsed = JSON.parse(raw) as ToolboxDragPayload;
     if (!parsed || !parsed.type) return null;
-    if (!['text', 'barcode', 'line', 'image'].includes(parsed.type)) return null;
+    if (!['text', 'barcode', 'line', 'image', 'band', 'table', 'shape'].includes(parsed.type)) return null;
     return parsed;
   } catch {
     return null;
