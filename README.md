@@ -8,7 +8,7 @@
 
 **Knitto Print Layout Designer** adalah aplikasi web untuk merancang dokumen cetak di kanvas (satuan mm), mengisi elemen statis dan dinamis, lalu mengekspor template JSON untuk diproses layanan cetak GDI di backend.
 
-Halaman utama: `/` atau `/label-designer`.
+Halaman utama: `/` atau `/print-layout-designer`. Panduan in-app (Bahasa Indonesia, MCP, contoh prompt): **`/docs`**.
 
 # Fitur
 
@@ -17,7 +17,7 @@ Halaman utama: `/` atau `/label-designer`.
 - **Edit** — drag & drop, multi-select, snap grid, undo/redo, layer panel, kunci elemen, align ke area konten kertas.
 - **Data** — token merge (`{{field}}`), preview 1:1 multi-halaman, simulasi data contoh.
 - **Print Tray (localhost)** — indikator koneksi ke **GO Knitto Print Tray** (port `8367`), **Preview GDI** dengan pilih printer + **Cetak tes** di footer modal — `template_json` inline + data dummy, tanpa upload Synology untuk draft lokal.
-- **File** — buka/import JSON, **export JSON** (nama dokumen & nama file), preset template tersimpan di `localStorage`.
+- **File** — buka/import JSON, **export JSON** (nama dokumen & nama file), **perpustakaan layout** (`knitto_saved_layouts` + layout aktif) dengan auto-save per dokumen; migrasi otomatis dari `knitto_label_template` / preset lama.
 - **UI** — toolbox & properti panel (bisa di-minimize), tema terang/gelap/sistem (kertas desain tetap putih), layout responsif.
 
 Format template mengikuti skema yang sama dengan modul `templating` pada repositori `go-gdi-print-service`.
@@ -49,6 +49,8 @@ cp .env.example .env   # sesuaikan jika perlu
 pnpm dev
 ```
 
+Buka **http://localhost:5173/print-layout-designer**. Dev server harus tetap jalan di terminal (`pnpm dev`). Kalau halaman kosong, coba **http://127.0.0.1:5173/** (setelah `host: true` di `vite.config.ts`). Path `/label-designer` redirect ke `/print-layout-designer`.
+
 ```sh
 pnpm build      # production build
 pnpm preview    # preview build
@@ -75,6 +77,65 @@ Salin `.env.example` → `.env`. Nilai runtime dibaca lewat `window.__ENV__` (`s
 | `VITE_BASE_API_URL` | Base URL API (jika dipakai) |
 | `VITE_ENVIRONTMENT` | `DEVELOPMENT` / `PRODUCTION` |
 | `VITE_USE_MOCK_API` | `true` menonaktifkan PWA/service worker saat dev & mengaktifkan MSW (request ke Print Tray `127.0.0.1:8367` tetap bypass ke exe asli) |
+| `MCP_HTTP_TOKEN` | Hanya untuk **Docker MCP** (`docker-compose.mcp.yml`); sama dengan Bearer di `.cursor/mcp.json` |
+| `GITHUB_TOKEN` | Wajib saat **build** image frontend Docker jika belum pernah ke-build (package `@knittotextile/*`) |
+
+# Docker (web + MCP)
+
+Jalankan dari folder **`gdi-canvas-react`** (compose membaca `.env` di sini).
+
+### Web saja (nginx + SPA, port 3000)
+
+```sh
+# set GITHUB_TOKEN di .env atau: export GITHUB_TOKEN=...
+docker compose up --build -d
+```
+
+Designer: **http://localhost:3000/print-layout-designer**
+
+Tanpa `GITHUB_TOKEN`: pakai dev lokal (`pnpm dev` → port **5173**).
+
+### MCP saja (Cursor agent, port 8787)
+
+```sh
+docker compose -f docker-compose.mcp.yml up --build -d
+```
+
+### Web + MCP sekaligus
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build -d
+```
+
+### Cursor
+
+Root repo: [`.cursor/mcp.json`](../.cursor/mcp.json)
+
+```json
+"url": "http://localhost:8787/mcp",
+"headers": { "Authorization": "Bearer <MCP_HTTP_TOKEN>" }
+```
+
+Wajib prefix **`Bearer `** (spasi setelah Bearer). Reload MCP di Cursor setelah ubah token.
+
+### Smoke
+
+```sh
+docker ps
+curl -s -o /dev/null -w "%{http_code}\n" \
+  -H "Authorization: Bearer <MCP_HTTP_TOKEN>" \
+  http://localhost:8787/mcp
+```
+
+`400` = auth OK (belum kirim initialize); `401` = token atau format header salah.
+
+Stop: `docker compose -f docker-compose.yml -f docker-compose.mcp.yml down`
+
+# MCP — Print Layout Designer
+
+Cursor/OpenCode memakai MCP **Streamable HTTP** dengan header **`X-Channel`** (UUID dari designer, status bar → MCP channel). Agent memanggil **`push_canvas_draft`** → `public/agent/channels/{channelId}/canvas-draft.json` → designer mem-poll (~2 detik, tab aktif) dan menambah layout baru (`knitto_saved_layouts`). Referensi layout agent membaca mirror `layout-library.json` per channel yang disinkronkan dari browser.
+
+Detail tools & env: [`mcp/README.md`](./mcp/README.md).
 
 # Struktur (ringkas)
 
@@ -83,8 +144,9 @@ src/
 ├─ pages/label-designer/   # Print Layout Designer (utama)
 │  ├─ components/          # kanvas, toolbar, panel, preview
 │  ├─ hooks/               # state desainer, history, clipboard
-│  ├─ utils/                 # layout kertas, paginasi, export JSON
+│  ├─ utils/                 # layout kertas, paginasi, export JSON, validate-layout
 │  └─ types/                 # skema template & elemen
+├─ mcp/                    # MCP Streamable HTTP (Cursor agent, :8787)
 ├─ styles/                   # main.css, tokens
 └─ test/                     # unit & browser tests + MSW mocks
 ```

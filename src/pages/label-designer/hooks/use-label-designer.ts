@@ -1,18 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LabelElement, LabelTemplate, ElementType, TagItem, TemplatePreset, PaginationConfig, PaperPaddingMm } from '../types';
-import {
-  BASE_SCALE,
-  BLANK_TEMPLATE,
-  DEFAULT_TEMPLATE,
-  AVAILABLE_TAGS,
-  STORAGE_KEY_TEMPLATE,
-  STORAGE_KEY_TAGS,
-  STORAGE_KEY_PRESETS,
-} from '../constants';
+import { LabelElement, LabelTemplate, ElementType, TagItem, PaginationConfig, PaperPaddingMm } from '../types';
+import { BASE_SCALE, AVAILABLE_TAGS, STORAGE_KEY_TAGS, DEFAULT_PAPER_SIZE_ID } from '../constants';
 import { useAppDialog } from './use-app-dialog';
 import { useLabelHistory } from './use-label-history';
 import { useSelectionClipboard } from './use-selection-clipboard';
+import { useAgentCanvasDraft } from './use-agent-canvas-draft';
+import { getOrCreateAgentChannelId } from '../utils/agent-channel';
 import { useCanvasInteraction } from './use-canvas-interaction';
+import { useSavedLayouts } from './use-saved-layouts';
 import {
   clampZoom,
   createLabelElement,
@@ -20,7 +15,6 @@ import {
   getElementBoundsMm,
   parseTemplateJson,
   parsePresetJson,
-  readStoredPresets,
   sanitizeTemplate,
   slugifyTemplateFilename,
 } from '../utils';
@@ -32,20 +26,37 @@ export type { ContextMenuState } from './use-selection-clipboard';
 
 export const useLabelDesigner = () => {
   const { confirm, alert } = useAppDialog();
+  const {
+    layouts: savedLayoutsList,
+    activeLayoutId,
+    initialTemplate,
+    syncActiveTemplate,
+    openLayout,
+    createNewLayout,
+    deleteLayout,
+    addLayoutFromTemplate,
+    replaceActiveTemplate,
+    applyAgentDraft,
+  } = useSavedLayouts();
+  const templateRef = useRef<LabelTemplate>(initialTemplate);
 
-  const [template, setTemplate] = useState<LabelTemplate>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_TEMPLATE);
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return DEFAULT_TEMPLATE;
-      }
-    }
-    return DEFAULT_TEMPLATE;
-  });
+  const [template, setTemplate] = useState<LabelTemplate>(initialTemplate);
+  const [newLayoutDialogOpen, setNewLayoutDialogOpen] = useState(false);
 
-  const { canUndo, canRedo, recordHistory: recordToHistory, undo: undoHistory, redo: redoHistory, setHistory, setFuture } = useLabelHistory();
+  useEffect(() => {
+    templateRef.current = template;
+  }, [template]);
+
+  const {
+    canUndo,
+    canRedo,
+    recordHistory: recordToHistory,
+    undo: undoHistory,
+    redo: redoHistory,
+    clearHistory,
+    setHistory,
+    setFuture,
+  } = useLabelHistory();
 
   const tags = useMemo<TagItem[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_TAGS);
@@ -64,10 +75,8 @@ export const useLabelDesigner = () => {
   const [snapGrid, setSnapGrid] = useState(true);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [presets, setPresets] = useState<TemplatePreset[]>(readStoredPresets);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const presetFileInputRef = useRef<HTMLInputElement>(null);
+  const layoutImportFileInputRef = useRef<HTMLInputElement>(null);
   const selectedIdsRef = useRef(selectedIds);
   selectedIdsRef.current = selectedIds;
 
@@ -75,13 +84,22 @@ export const useLabelDesigner = () => {
     setZoomRaw((prev) => clampZoom(typeof value === 'function' ? value(prev) : value));
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_TEMPLATE, JSON.stringify(template));
-  }, [template]);
+  const applyAgentCanvasDraft = useCallback(
+    (draft: LabelTemplate) => {
+      const next = applyAgentDraft(templateRef.current, draft);
+      clearHistory();
+      setTemplate(next);
+      setSelectedIds(next.elements[0] ? [next.elements[0].id] : []);
+    },
+    [clearHistory, applyAgentDraft]
+  );
+
+  const [agentChannelId] = useState(() => getOrCreateAgentChannelId());
+  const { lastAgentDraftAt } = useAgentCanvasDraft(agentChannelId, applyAgentCanvasDraft);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(presets));
-  }, [presets]);
+    syncActiveTemplate(template);
+  }, [template, syncActiveTemplate]);
 
   const recordCurrentState = useCallback(() => {
     recordToHistory(template);
@@ -242,9 +260,11 @@ export const useLabelDesigner = () => {
       parseTemplateJson(
         file,
         (parsed) => {
+          const sanitized = sanitizeTemplate(parsed);
           recordCurrentState();
-          setTemplate(parsed);
-          setSelectedIds(parsed.elements[0]?.id ? [parsed.elements[0].id] : []);
+          replaceActiveTemplate(sanitized);
+          setTemplate(sanitized);
+          setSelectedIds(sanitized.elements[0]?.id ? [sanitized.elements[0].id] : []);
         },
         async (err) => {
           await alert({ title: 'Gagal membuka template', message: err });
@@ -252,23 +272,79 @@ export const useLabelDesigner = () => {
       );
       e.target.value = '';
     },
-    [alert, recordCurrentState]
+    [alert, recordCurrentState, replaceActiveTemplate]
   );
 
   const handleResetTemplate = useCallback(async () => {
     const accepted = await confirm({
-      title: 'Reset canvas',
-      message: 'Canvas akan dikosongkan dengan ukuran 80×30 mm. Semua elemen saat ini akan dihapus.',
-      confirmLabel: 'Reset',
+      title: 'Kosongkan canvas',
+      message: 'Semua elemen pada layout aktif akan dihapus. Ukuran kertas tetap seperti sekarang.',
+      confirmLabel: 'Kosongkan',
       danger: true,
     });
     if (!accepted) return;
     recordCurrentState();
-    setTemplate(BLANK_TEMPLATE);
+    const cleared: LabelTemplate = {
+      ...templateRef.current,
+      elements: [],
+    };
+    replaceActiveTemplate(cleared);
+    setTemplate(cleared);
     setSelectedIds([]);
-  }, [confirm, recordCurrentState]);
+  }, [confirm, recordCurrentState, replaceActiveTemplate]);
 
-  const handleUploadPresetJSON = useCallback(
+  const loadTemplateToCanvas = useCallback(
+    (next: LabelTemplate) => {
+      clearHistory();
+      setTemplate({ ...next, elements: next.elements.map((el) => ({ ...el })) });
+      setSelectedIds(next.elements[0] ? [next.elements[0].id] : []);
+    },
+    [clearHistory]
+  );
+
+  const handleOpenLayout = useCallback(
+    async (id: string) => {
+      if (id === activeLayoutId) return;
+      const target = savedLayoutsList.find((l) => l.id === id);
+      if (!target) return;
+      const accepted = await confirm({
+        title: 'Buka layout',
+        message: `Buka "${target.template.name}"? Perubahan pada layout aktif sudah tersimpan otomatis.`,
+        confirmLabel: 'Buka',
+      });
+      if (!accepted) return;
+      const loaded = openLayout(id, templateRef.current);
+      if (loaded) loadTemplateToCanvas(loaded);
+    },
+    [activeLayoutId, confirm, loadTemplateToCanvas, openLayout, savedLayoutsList]
+  );
+
+  const handleCreateNewLayout = useCallback(
+    (paperId: string, name: string) => {
+      const next = createNewLayout(templateRef.current, { paperId: paperId || DEFAULT_PAPER_SIZE_ID, name });
+      loadTemplateToCanvas(next);
+    },
+    [createNewLayout, loadTemplateToCanvas]
+  );
+
+  const handleDeleteLayout = useCallback(
+    async (id: string) => {
+      const layout = savedLayoutsList.find((l) => l.id === id);
+      if (!layout) return;
+      const accepted = await confirm({
+        title: 'Hapus layout',
+        message: `Hapus layout "${layout.template.name}"? Tindakan ini tidak dapat dibatalkan.`,
+        confirmLabel: 'Hapus',
+        danger: true,
+      });
+      if (!accepted) return;
+      const result = deleteLayout(id, templateRef.current);
+      if (result.ok) loadTemplateToCanvas(result.nextTemplate);
+    },
+    [confirm, deleteLayout, loadTemplateToCanvas, savedLayoutsList]
+  );
+
+  const handleUploadLayoutImportJSON = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -276,61 +352,19 @@ export const useLabelDesigner = () => {
       parsePresetJson(
         file,
         async (parsed) => {
-          const displayName = parsed.name?.trim() || 'Preset';
-          setPresets((prev) => {
-            const name = parsed.name?.trim() || `Preset ${prev.length + 1}`;
-            const sanitized = sanitizeTemplate({ ...parsed, name });
-            const next: TemplatePreset = { id: `preset_${Date.now()}`, template: sanitized, createdAt: new Date().toISOString() };
-            const idx = prev.findIndex((p) => p.template.name === name);
-            if (idx >= 0) {
-              const replaced = [...prev];
-              replaced[idx] = { ...prev[idx], template: next.template, createdAt: next.createdAt };
-              return replaced;
-            }
-            return [...prev, next];
-          });
-          await alert({ title: 'Preset tersimpan', message: `Preset "${displayName}" berhasil disimpan.` });
+          const name = parsed.name?.trim() || `Layout impor ${savedLayoutsList.length + 1}`;
+          const sanitized = sanitizeTemplate({ ...parsed, name });
+          const entry = addLayoutFromTemplate(templateRef.current, sanitized, 'layout_import', true);
+          loadTemplateToCanvas(entry.template);
+          await alert({ title: 'Layout diimpor', message: `"${entry.template.name}" ditambahkan dan dibuka.` });
         },
         async (err) => {
-          await alert({ title: 'Gagal mengimpor preset', message: err });
+          await alert({ title: 'Gagal mengimpor layout', message: err });
         }
       );
       e.target.value = '';
     },
-    [alert]
-  );
-
-  const handleApplyPreset = useCallback(
-    async (id: string) => {
-      const preset = presets.find((p) => p.id === id);
-      if (!preset) return;
-      const accepted = await confirm({
-        title: 'Muat preset',
-        message: `Muat preset "${preset.template.name}"? Isi canvas saat ini akan diganti.`,
-        confirmLabel: 'Muat',
-      });
-      if (!accepted) return;
-      recordCurrentState();
-      setTemplate({ ...preset.template, elements: preset.template.elements.map((el) => ({ ...el })) });
-      setSelectedIds(preset.template.elements[0] ? [preset.template.elements[0].id] : []);
-    },
-    [presets, confirm, recordCurrentState]
-  );
-
-  const handleDeletePreset = useCallback(
-    async (id: string) => {
-      const preset = presets.find((p) => p.id === id);
-      if (!preset) return;
-      const accepted = await confirm({
-        title: 'Hapus preset',
-        message: `Hapus preset "${preset.template.name}"? Tindakan ini tidak dapat dibatalkan.`,
-        confirmLabel: 'Hapus',
-        danger: true,
-      });
-      if (!accepted) return;
-      setPresets((prev) => prev.filter((p) => p.id !== id));
-    },
-    [presets, confirm]
+    [addLayoutFromTemplate, alert, loadTemplateToCanvas, savedLayoutsList.length]
   );
 
   return {
@@ -349,12 +383,16 @@ export const useLabelDesigner = () => {
       canUndo,
       canRedo,
       editingTextId,
-      presets,
+      savedLayouts: savedLayoutsList,
+      activeLayoutId,
+      newLayoutDialogOpen,
       alignmentGuides: canvas.alignmentGuides,
       marquee: canvas.marquee,
       mouseMm: canvas.mouseMm,
       contextMenu: selection.contextMenu,
       previewOpen,
+      lastAgentDraftAt,
+      agentChannelId,
     },
     func: {
       setZoom,
@@ -394,15 +432,17 @@ export const useLabelDesigner = () => {
       handleExportJSON,
       handleUploadJSON,
       handleResetTemplate,
-      handleUploadPresetJSON,
-      handleApplyPreset,
-      handleDeletePreset,
+      handleOpenLayout,
+      handleCreateNewLayout,
+      handleDeleteLayout,
+      handleUploadLayoutImportJSON,
+      setNewLayoutDialogOpen,
       handleUndo,
       handleRedo,
     },
     refs: {
       fileInputRef,
-      presetFileInputRef,
+      layoutImportFileInputRef,
       canvasRef: canvas.canvasRef,
     },
   };

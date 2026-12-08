@@ -37,6 +37,7 @@ import {
   Upload,
   Variable,
   X,
+  BookOpen,
   type LucideIcon,
 } from 'lucide-react';
 import React from 'react';
@@ -81,7 +82,8 @@ export type IconName =
   | 'shape'
   | 'square'
   | 'circle'
-  | 'check';
+  | 'check'
+  | 'book';
 
 const GLYPHS: Record<IconName, LucideIcon> = {
   menu: SlidersHorizontal,
@@ -124,6 +126,7 @@ const GLYPHS: Record<IconName, LucideIcon> = {
   square: Square,
   circle: Circle,
   check: Check,
+  book: BookOpen,
 };
 
 export const FILE_ICON: LucideIcon = FolderOpen;

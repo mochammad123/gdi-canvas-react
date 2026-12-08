@@ -16,10 +16,33 @@ export const isPrintTrayRequest = (request: Request): boolean => {
   }
 };
 
+const isViteDevModuleRequest = (request: Request): boolean => {
+  try {
+    const url = new URL(request.url);
+    const { pathname, search } = url;
+    if (pathname.startsWith('/@') || pathname.startsWith('/src/') || pathname.includes('/@fs/')) {
+      return true;
+    }
+    if (pathname.startsWith('/assets/') && /\.(?:js|mjs|css)(?:\?|$)/i.test(pathname)) {
+      return true;
+    }
+    if (/\.(?:tsx?|jsx?|mjs|cjs)(?:\?|$)/i.test(pathname + search)) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+};
+
 const isStaticAssetRequest = (request: Request): boolean => {
   try {
     const { pathname } = new URL(request.url);
-    return pathname.includes('/node_modules/') || /\.(?:woff2?|ttf|otf|eot|png|jpe?g|gif|webp|svg|css|ico)(?:\?|$)/i.test(pathname);
+    return (
+      isViteDevModuleRequest(request) ||
+      pathname.includes('/node_modules/') ||
+      /\.(?:woff2?|ttf|otf|eot|png|jpe?g|gif|webp|svg|css|ico)(?:\?|$)/i.test(pathname)
+    );
   } catch {
     return false;
   }

@@ -1,0 +1,23 @@
+{
+  "name": "@knitto/print-layout-designer-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/http-server.ts",
+    "test": "tsx --test src/lib/layout-library.test.ts src/lib/canvas-paths.test.ts src/lib/recipe-catalog.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.2.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

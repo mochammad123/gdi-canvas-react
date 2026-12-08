@@ -1,0 +1,19 @@
+# MCP Streamable HTTP (mount gdi-canvas-react untuk public/agent read/write)
+name: knitto-print-layout-designer
+
+services:
+  print-layout-designer-mcp:
+    build:
+      context: .
+      dockerfile: mcp/Dockerfile
+    image: knitto-print-layout-designer-mcp:latest
+    container_name: knitto-print-layout-designer-mcp
+    ports:
+      - '8787:8787'
+    environment:
+      MCP_HTTP_PORT: '8787'
+      MCP_HTTP_TOKEN: ${MCP_HTTP_TOKEN:-dev-mcp-token-change-me}
+      REPO_ROOT: /app/repo
+    volumes:
+      - .:/app/repo:rw
+    restart: unless-stopped

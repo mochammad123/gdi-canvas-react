@@ -1,0 +1,90 @@
+{
+  "name": "Struk kasir 80 mm",
+  "width_mm": 80,
+  "height_mm": 40,
+  "auto_height": true,
+  "auto_cut": true,
+  "sample_data": {
+    "nama_toko": "TOKO KNITTO",
+    "tanggal": "07/12/2026 14:00",
+    "total": "150.000",
+    "items": [
+      { "nama": "Kain Katun A", "harga": "75.000" },
+      { "nama": "Kain Katun B", "harga": "75.000" }
+    ]
+  },
+  "elements": [
+    {
+      "id": "hdr_toko",
+      "type": "text",
+      "x": 2,
+      "y": 2,
+      "width": 76,
+      "text": "{{nama_toko}}",
+      "fontSize": 11,
+      "bold": true,
+      "align": "center"
+    },
+    {
+      "id": "hdr_tgl",
+      "type": "text",
+      "x": 2,
+      "y": 7,
+      "width": 76,
+      "text": "{{tanggal}}",
+      "fontSize": 9,
+      "align": "center"
+    },
+    { "id": "sep_top", "type": "line", "x": 2, "y": 11, "width": 76 },
+    {
+      "id": "items_band",
+      "type": "band",
+      "x": 2,
+      "y": 13,
+      "height": 6,
+      "dataKey": "items"
+    },
+    {
+      "id": "item_nama",
+      "type": "text",
+      "bandId": "items_band",
+      "x": 0,
+      "y": 0,
+      "width": 50,
+      "text": "{{nama}}",
+      "fontSize": 9
+    },
+    {
+      "id": "item_harga",
+      "type": "text",
+      "bandId": "items_band",
+      "x": 52,
+      "y": 0,
+      "width": 24,
+      "text": "{{harga}}",
+      "fontSize": 9,
+      "align": "right"
+    },
+    { "id": "sep_bottom", "type": "line", "x": 2, "y": 24, "width": 76 },
+    {
+      "id": "lbl_total",
+      "type": "text",
+      "x": 2,
+      "y": 26,
+      "text": "TOTAL",
+      "fontSize": 10,
+      "bold": true
+    },
+    {
+      "id": "val_total",
+      "type": "text",
+      "x": 40,
+      "y": 26,
+      "width": 38,
+      "text": "{{total}}",
+      "fontSize": 10,
+      "bold": true,
+      "align": "right"
+    }
+  ]
+}

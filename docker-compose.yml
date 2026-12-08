@@ -1,19 +1,23 @@
+name: knitto-print-layout-designer
+
 services:
-  frontend:
+  print-layout-designer:
     build:
       context: .
       dockerfile: Dockerfile
       args:
         GITHUB_TOKEN: ${GITHUB_TOKEN}
-    image: knitto-react-template:latest
-    container_name: knitto-frontend
+    image: knitto-print-layout-designer:latest
+    container_name: knitto-print-layout-designer
     environment:
-      - VITE_APP_NAME=Template-React-Knitto
+      - VITE_APP_NAME=Knitto Print Layout Designer
       - VITE_BASE_API_URL=http://127.0.0.1
       - VITE_ENVIRONTMENT=staging
       - VITE_DOCUMENTATION_URL=http://dokumentasi.co.id/knitto/ui
     ports:
       - '3000:80'
+    volumes:
+      - ./public/agent:/usr/share/nginx/html/agent
     restart: unless-stopped
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://localhost/']

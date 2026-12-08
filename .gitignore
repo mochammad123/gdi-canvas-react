@@ -32,3 +32,8 @@ dev-dist
 coverage/*
 
 .playwright-mcp/
+
+# Runtime bridge MCP → canvas (poll by designer)
+public/agent/canvas-draft.json
+public/agent/layout-library.json
+public/agent/channels/

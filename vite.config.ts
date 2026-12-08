@@ -4,6 +4,7 @@ import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 import tsconfigPaths from 'vite-tsconfig-paths';
+import { agentLayoutSyncPlugin } from './config/agent-layout-sync-plugin';
 import generateEnvPlugin from './config/generate-env-plugin';
 import { playwright } from '@vitest/browser-playwright';
 /// <reference types="vitest" />
@@ -47,7 +48,13 @@ const manifestForPlugIn = {
 };
 
 export default defineConfig({
+  server: {
+    // Windows: default "localhost" sering hanya [::1]; 127.0.0.1 di browser gagal tanpa ini
+    host: true,
+    port: 5173,
+  },
   plugins: [
+    agentLayoutSyncPlugin(),
     tailwindcss(),
     generateEnvPlugin(),
     VitePWA({ ...manifestForPlugIn, registerType: 'autoUpdate', devOptions: { enabled: true, type: 'module' } }),

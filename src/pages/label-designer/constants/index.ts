@@ -5,6 +5,14 @@ export const BASE_SCALE = 4.0; // 1 mm = 4 px at 100% zoom
 export const STORAGE_KEY_TEMPLATE = 'knitto_label_template';
 export const STORAGE_KEY_TAGS = 'knitto_custom_tags';
 export const STORAGE_KEY_PRESETS = 'knitto_label_template_presets';
+export const STORAGE_KEY_LAYOUTS = 'knitto_saved_layouts';
+export const STORAGE_KEY_ACTIVE_LAYOUT_ID = 'knitto_active_layout_id';
+/** ID draft terakhir dari MCP `push_canvas_draft` (hindari apply ganda). */
+export const STORAGE_KEY_AGENT_DRAFT_ID = 'knitto_agent_canvas_draft_id';
+/** Channel MCP — samakan dengan header X-Channel di .cursor/mcp.json */
+export const STORAGE_KEY_AGENT_CHANNEL = 'knitto_agent_channel_id';
+
+export const agentDraftIdStorageKey = (channelId: string): string => `${STORAGE_KEY_AGENT_DRAFT_ID}:${channelId}`;
 
 /** Canvas kosong untuk reset — ukuran default label 80×30 mm. */
 export const BLANK_TEMPLATE: LabelTemplate = {

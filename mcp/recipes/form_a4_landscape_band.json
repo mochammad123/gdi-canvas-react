@@ -1,0 +1,360 @@
+{
+  "name": "Formulir Pengadaan Barang (landscape band)",
+  "width_mm": 297,
+  "height_mm": 210,
+  "paper_size": "A4",
+  "orientation": "landscape",
+  "pagination": {
+    "enabled": true,
+    "tableElementId": "item_band",
+    "repeatTableHeader": true
+  },
+  "sample_data": {
+    "nama": "pupu",
+    "keterangan": "",
+    "tgl_cetak": "07/12/2026",
+    "items": [
+      {
+        "nama_barang": "Meja Meeting",
+        "merk_barang": "-",
+        "kode_barang": "CT6110-00-2412-68",
+        "jml_pengajuan": "1 unit",
+        "suppliers": [
+          {
+            "merk": "HIGH POINT",
+            "kode": "CT6110-00-2412-68",
+            "status_supplier": "PKP",
+            "ongkir": "",
+            "asuransi": "",
+            "total": "2,363,636.00",
+            "nama_supplier": "PT. BINMA ANUGERAH",
+            "pengiriman": "LANGSUNG",
+            "stok": "1 unit",
+            "acc": ""
+          }
+        ]
+      },
+      {
+        "nama_barang": "Handphone",
+        "merk_barang": "Samsung",
+        "kode_barang": "-",
+        "jml_pengajuan": "1 unit",
+        "suppliers": [
+          {
+            "merk": "Samsung",
+            "kode": "-",
+            "status_supplier": "PKP",
+            "ongkir": "",
+            "asuransi": "",
+            "total": "5,271,818.00",
+            "nama_supplier": "ERAFONE",
+            "pengiriman": "LANGSUNG",
+            "stok": "1 unit",
+            "acc": ""
+          }
+        ]
+      }
+    ]
+  },
+  "elements": [
+    {
+      "id": "title",
+      "type": "text",
+      "x": 10,
+      "y": 8,
+      "width": 277,
+      "text": "FORMULIR PENGADAAN BARANG",
+      "fontSize": 14,
+      "bold": true,
+      "align": "center",
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "lbl_nama",
+      "type": "text",
+      "x": 10,
+      "y": 18,
+      "text": "Nama :",
+      "fontSize": 10,
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "val_nama",
+      "type": "text",
+      "x": 22,
+      "y": 18,
+      "width": 80,
+      "text": "{{nama}}",
+      "fontSize": 10,
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "lbl_keterangan",
+      "type": "text",
+      "x": 120,
+      "y": 18,
+      "text": "Keterangan :",
+      "fontSize": 10,
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "val_keterangan",
+      "type": "text",
+      "x": 148,
+      "y": 18,
+      "width": 139,
+      "text": "{{keterangan}}",
+      "fontSize": 10,
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "header_line",
+      "type": "line",
+      "x": 10,
+      "y": 26,
+      "width": 277,
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "item_band",
+      "type": "band",
+      "x": 10,
+      "y": 28,
+      "height": 48,
+      "dataKey": "items",
+      "printRegion": "flow"
+    },
+    {
+      "id": "ib_lbl_nama_barang",
+      "type": "text",
+      "bandId": "item_band",
+      "x": 0,
+      "y": 0,
+      "text": "Nama Barang :",
+      "fontSize": 9
+    },
+    {
+      "id": "ib_val_nama_barang",
+      "type": "text",
+      "bandId": "item_band",
+      "x": 24,
+      "y": 0,
+      "width": 38,
+      "text": "{{nama_barang}}",
+      "fontSize": 9
+    },
+    {
+      "id": "ib_lbl_merk",
+      "type": "text",
+      "bandId": "item_band",
+      "x": 68,
+      "y": 0,
+      "text": "Merk Barang :",
+      "fontSize": 9
+    },
+    {
+      "id": "ib_val_merk",
+      "type": "text",
+      "bandId": "item_band",
+      "x": 92,
+      "y": 0,
+      "width": 28,
+      "text": "{{merk_barang}}",
+      "fontSize": 9
+    },
+    {
+      "id": "ib_lbl_kode",
+      "type": "text",
+      "bandId": "item_band",
+      "x": 124,
+      "y": 0,
+      "text": "Kode Barang :",
+      "fontSize": 9
+    },
+    {
+      "id": "ib_val_kode",
+      "type": "text",
+      "bandId": "item_band",
+      "x": 148,
+      "y": 0,
+      "width": 52,
+      "text": "{{kode_barang}}",
+      "fontSize": 9
+    },
+    {
+      "id": "ib_lbl_jml",
+      "type": "text",
+      "bandId": "item_band",
+      "x": 206,
+      "y": 0,
+      "text": "Jml Pengajuan :",
+      "fontSize": 9
+    },
+    {
+      "id": "ib_val_jml",
+      "type": "text",
+      "bandId": "item_band",
+      "x": 238,
+      "y": 0,
+      "width": 39,
+      "text": "{{jml_pengajuan}}",
+      "fontSize": 9
+    },
+    {
+      "id": "ib_table",
+      "type": "table",
+      "bandId": "item_band",
+      "x": 0,
+      "y": 7,
+      "dataKey": "suppliers",
+      "columns": [
+        {
+          "key": "merk",
+          "title": "Merk Barang",
+          "width": 28
+        },
+        {
+          "key": "kode",
+          "title": "Kode Barang",
+          "width": 32
+        },
+        {
+          "key": "status_supplier",
+          "title": "Status Supplier",
+          "width": 22
+        },
+        {
+          "key": "ongkir",
+          "title": "Ongkir",
+          "width": 18
+        },
+        {
+          "key": "asuransi",
+          "title": "Asuransi",
+          "width": 18
+        },
+        {
+          "key": "total",
+          "title": "Total",
+          "width": 28
+        },
+        {
+          "key": "nama_supplier",
+          "title": "Nama Supplier",
+          "width": 45
+        },
+        {
+          "key": "pengiriman",
+          "title": "Pengiriman",
+          "width": 22
+        },
+        {
+          "key": "stok",
+          "title": "Stok",
+          "width": 18
+        },
+        {
+          "key": "acc",
+          "title": "ACC",
+          "width": 12
+        }
+      ]
+    },
+    {
+      "id": "sig_lbl_dibuat",
+      "type": "text",
+      "x": 35,
+      "y": 168,
+      "width": 50,
+      "text": "Dibuat Oleh",
+      "fontSize": 10,
+      "align": "center",
+      "printRegion": "lastPageOnly"
+    },
+    {
+      "id": "sig_tgl_dibuat",
+      "type": "text",
+      "x": 25,
+      "y": 185,
+      "width": 70,
+      "text": "Tgl : ________________",
+      "fontSize": 9,
+      "align": "center",
+      "printRegion": "lastPageOnly"
+    },
+    {
+      "id": "sig_lbl_setuju",
+      "type": "text",
+      "x": 123,
+      "y": 168,
+      "width": 50,
+      "text": "Disetujui",
+      "fontSize": 10,
+      "align": "center",
+      "printRegion": "lastPageOnly"
+    },
+    {
+      "id": "sig_tgl_setuju",
+      "type": "text",
+      "x": 113,
+      "y": 185,
+      "width": 70,
+      "text": "Tgl : ________________",
+      "fontSize": 9,
+      "align": "center",
+      "printRegion": "lastPageOnly"
+    },
+    {
+      "id": "sig_lbl_tahu",
+      "type": "text",
+      "x": 211,
+      "y": 168,
+      "width": 50,
+      "text": "Mengetahui",
+      "fontSize": 10,
+      "align": "center",
+      "printRegion": "lastPageOnly"
+    },
+    {
+      "id": "sig_tgl_tahu",
+      "type": "text",
+      "x": 201,
+      "y": 185,
+      "width": 70,
+      "text": "Tgl : ________________",
+      "fontSize": 9,
+      "align": "center",
+      "printRegion": "lastPageOnly"
+    },
+    {
+      "id": "page_num",
+      "type": "text",
+      "x": 10,
+      "y": 200,
+      "width": 277,
+      "text": "{{page}}",
+      "fontSize": 9,
+      "align": "center",
+      "printRegion": "pageFooter"
+    },
+    {
+      "id": "tgl_cetak",
+      "type": "text",
+      "x": 215,
+      "y": 200,
+      "width": 72,
+      "text": "Tgl Cetak: {{tgl_cetak}}",
+      "fontSize": 9,
+      "align": "right",
+      "printRegion": "pageFooter"
+    }
+  ],
+  "auto_height": false,
+  "auto_cut": false,
+  "paper_padding_mm": {
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0
+  }
+}

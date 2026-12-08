@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { PAPER_SIZE_OPTIONS, ZOOM_OPTIONS } from '../constants';
-import { TemplatePreset } from '../types';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { PAPER_SIZE_OPTIONS } from '../constants';
+import { SavedLayout } from '../types';
 import { Button, CheckBox, FieldSelect, IconButton, Tag, type SelectOption } from '../ui';
 import { DocumentMenu } from './document-menu';
 import { Icon, IconText } from './icons';
 import { DesignerThemeToggle } from './designer-theme-toggle';
-import { TemplatePresetDropdown } from './template-preset-dropdown';
-
+import { SavedLayoutsDropdown } from './saved-layouts-dropdown';
 interface HeaderToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
@@ -17,8 +17,6 @@ interface HeaderToolbarProps {
   heightMm: number;
   autoHeight?: boolean;
   onUpdateDimensions: (updates: { width_mm?: number; height_mm?: number; auto_height?: boolean; auto_cut?: boolean }) => void;
-  zoom: number;
-  onChangeZoom: (zoom: number) => void;
   snapGrid: boolean;
   onChangeSnapGrid: (snap: boolean) => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
@@ -33,11 +31,13 @@ interface HeaderToolbarProps {
   trayLoading?: boolean;
   onRefreshTray?: () => void;
   onOpenGdiPreview?: () => void;
-  presets: TemplatePreset[];
-  onUploadPresetJSON: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onApplyPreset: (id: string) => void;
-  onDeletePreset: (id: string) => void;
-  presetFileInputRef: React.RefObject<HTMLInputElement>;
+  savedLayouts: SavedLayout[];
+  activeLayoutId: string;
+  onUploadLayoutImportJSON: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onOpenLayout: (id: string) => void;
+  onDeleteLayout: (id: string) => void;
+  onNewLayoutClick: () => void;
+  layoutImportFileInputRef: React.RefObject<HTMLInputElement>;
   toolboxOpen: boolean;
   propertyOpen: boolean;
   layersOpen: boolean;
@@ -45,17 +45,10 @@ interface HeaderToolbarProps {
   onToggleToolbox: () => void;
   onToggleProperty: () => void;
   onToggleLayers: () => void;
+  onOpenMcpChannel?: () => void;
 }
 
 const DIVIDER_CLASS = 'h-5 w-px shrink-0 bg-ink-200';
-
-const ZOOM_LABEL: Record<number, string> = {
-  1: '100%',
-  1.25: 'Ringkas',
-  1.5: 'Nyaman',
-  2: 'Besar',
-  2.5: 'Detail',
-};
 
 export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   canUndo,
@@ -67,8 +60,6 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   heightMm,
   autoHeight,
   onUpdateDimensions,
-  zoom,
-  onChangeZoom,
   snapGrid,
   onChangeSnapGrid,
   fileInputRef,
@@ -83,11 +74,13 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   trayLoading = false,
   onRefreshTray,
   onOpenGdiPreview,
-  presets,
-  onUploadPresetJSON,
-  onApplyPreset,
-  onDeletePreset,
-  presetFileInputRef,
+  savedLayouts,
+  activeLayoutId,
+  onUploadLayoutImportJSON,
+  onOpenLayout,
+  onDeleteLayout,
+  onNewLayoutClick,
+  layoutImportFileInputRef,
   toolboxOpen,
   propertyOpen,
   layersOpen,
@@ -95,6 +88,7 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
   onToggleToolbox,
   onToggleProperty,
   onToggleLayers,
+  onOpenMcpChannel,
 }) => {
   const [documentNameDraft, setDocumentNameDraft] = useState(templateName);
 
@@ -107,8 +101,6 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
     null;
 
   const paperOptions: SelectOption[] = PAPER_SIZE_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }));
-
-  const fitOptions: SelectOption[] = useMemo(() => ZOOM_OPTIONS.map((opt) => ({ value: opt.value, label: ZOOM_LABEL[opt.value] ?? opt.label })), []);
 
   const handlePaperPresetChange = (id: string) => {
     const preset = PAPER_SIZE_OPTIONS.find((opt) => opt.id === id);
@@ -123,7 +115,15 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
 
   return (
     <header className="relative z-50 shrink-0">
-      <input type="file" ref={presetFileInputRef} onChange={onUploadPresetJSON} accept=".json" className="hidden" aria-hidden="true" tabIndex={-1} />
+      <input
+        type="file"
+        ref={layoutImportFileInputRef}
+        onChange={onUploadLayoutImportJSON}
+        accept=".json"
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
       <div className="flex h-14 items-center gap-3 overflow-visible border-b border-ink-200 bg-ink-0 px-4">
         <div className="flex shrink-0 items-center gap-1">
           <IconButton
@@ -227,6 +227,22 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
               <span className="hidden lg:inline">Preview 1:1</span>
             </IconText>
           </Button>
+          {onOpenMcpChannel ? (
+            <Button variant="outline" onClick={onOpenMcpChannel} title="Salin UUID channel ke .cursor/mcp.json (header X-Channel)">
+              <IconText>
+                <Icon name="copy" size={14} />
+                <span className="hidden lg:inline">Channel MCP</span>
+              </IconText>
+            </Button>
+          ) : null}
+          <Link
+            to="/docs"
+            title="Panduan fitur & MCP"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-ink-200 bg-ink-0 px-2.5 font-ui text-[12px] font-semibold text-ink-700 shadow-e1 transition hover:border-ink-300 hover:bg-ink-25"
+          >
+            <Icon name="book" size={14} />
+            <span className="hidden lg:inline">Docs</span>
+          </Link>
           <DesignerThemeToggle className="relative z-30 shrink-0" />
         </div>
       </div>
@@ -279,20 +295,28 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
           <span className="shrink-0 font-num text-[10px] leading-none text-ink-400">mm</span>
         </div>
 
-        <TemplatePresetDropdown
-          className="w-40 shrink-0"
-          presets={presets}
-          onApplyPreset={onApplyPreset}
-          onDeletePreset={onDeletePreset}
-          onImportClick={() => presetFileInputRef.current?.click()}
+        <SavedLayoutsDropdown
+          className="w-44 shrink-0"
+          layouts={savedLayouts}
+          activeLayoutId={activeLayoutId}
+          onOpenLayout={onOpenLayout}
+          onDeleteLayout={onDeleteLayout}
+          onImportClick={() => layoutImportFileInputRef.current?.click()}
         />
+
+        <Button variant="outline" size="sm" onClick={onNewLayoutClick} title="Buat layout baru (layout aktif tetap tersimpan)">
+          <IconText>
+            <Icon name="plus" size={14} />
+            <span className="hidden lg:inline">Layout baru</span>
+          </IconText>
+        </Button>
 
         <DocumentMenu onUploadJSON={onUploadJSON} fileInputRef={fileInputRef} />
 
-        <Button variant="destructive" size="sm" onClick={onResetTemplate} title="Reset canvas ke kosong (80×30 mm)">
+        <Button variant="destructive" size="sm" onClick={onResetTemplate} title="Kosongkan elemen pada layout aktif">
           <IconText>
             <Icon name="reset" size={14} className="text-danger-500" />
-            <span className="hidden lg:inline">Reset</span>
+            <span className="hidden lg:inline">Kosongkan</span>
           </IconText>
         </Button>
 
@@ -302,39 +326,6 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({
             <span className="hidden lg:inline">Export JSON</span>
           </IconText>
         </Button>
-
-        <div className={DIVIDER_CLASS} />
-
-        <div
-          className="flex h-7.5 shrink-0 items-center gap-0.5 rounded-control border border-ink-300 bg-ink-0 px-1"
-          role="group"
-          aria-label="Kontrol zoom dokumen"
-        >
-          <IconButton size="xs" label="Perkecil tampilan" onClick={() => onChangeZoom(Math.max(0.5, zoom - 0.1))}>
-            <Icon name="minus" size={13} />
-          </IconButton>
-          <span className="min-w-10 text-center font-num text-[11px] leading-none text-ink-800" aria-live="polite">
-            {Math.round(zoom * 100)}%
-          </span>
-          <IconButton size="xs" label="Perbesar tampilan" onClick={() => onChangeZoom(Math.min(2.5, zoom + 0.1))}>
-            <Icon name="plus" size={13} />
-          </IconButton>
-        </div>
-
-        <FieldSelect
-          size="md"
-          className="w-32 shrink-0"
-          inlineLabel="FIT"
-          value={ZOOM_OPTIONS.some((opt) => opt.value === zoom) ? zoom : ''}
-          onChange={(value) => {
-            if (value === '') return;
-            onChangeZoom(Number(value));
-          }}
-          options={fitOptions}
-          placeholder="Custom"
-          aria-label="Tingkat zoom nyaman"
-          title="Pilih tingkat zoom nyaman"
-        />
 
         <div className={DIVIDER_CLASS} />
 

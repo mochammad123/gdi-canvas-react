@@ -1,0 +1,83 @@
+{
+  "name": "A4 Portrait — tabel flat",
+  "width_mm": 210,
+  "height_mm": 297,
+  "paper_size": "A4",
+  "orientation": "portrait",
+  "auto_height": false,
+  "auto_cut": false,
+  "pagination": {
+    "enabled": true,
+    "tableElementId": "detail_table",
+    "repeatTableHeader": true
+  },
+  "sample_data": {
+    "judul": "DAFTAR BARANG",
+    "tgl": "07/12/2026",
+    "rows": [
+      { "no": "1", "nama": "Barang A", "qty": "10", "satuan": "pcs", "keterangan": "-" },
+      { "no": "2", "nama": "Barang B", "qty": "5", "satuan": "box", "keterangan": "Urgent" }
+    ]
+  },
+  "elements": [
+    {
+      "id": "title",
+      "type": "text",
+      "x": 10,
+      "y": 10,
+      "width": 190,
+      "text": "{{judul}}",
+      "fontSize": 14,
+      "bold": true,
+      "align": "center",
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "lbl_tgl",
+      "type": "text",
+      "x": 10,
+      "y": 20,
+      "text": "Tanggal:",
+      "fontSize": 10,
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "val_tgl",
+      "type": "text",
+      "x": 28,
+      "y": 20,
+      "width": 50,
+      "text": "{{tgl}}",
+      "fontSize": 10,
+      "printRegion": "pageHeader"
+    },
+    {
+      "id": "detail_table",
+      "type": "table",
+      "x": 10,
+      "y": 28,
+      "dataKey": "rows",
+      "fullBorder": true,
+      "showHeader": true,
+      "printRegion": "flow",
+      "columns": [
+        { "key": "no", "title": "No", "width": 12, "align": "center" },
+        { "key": "nama", "title": "Nama Barang", "width": 70 },
+        { "key": "qty", "title": "Qty", "width": 20, "align": "right" },
+        { "key": "satuan", "title": "Satuan", "width": 28 },
+        { "key": "keterangan", "title": "Keterangan", "width": 60 }
+      ]
+    },
+    {
+      "id": "page_num",
+      "type": "text",
+      "x": 10,
+      "y": 285,
+      "width": 190,
+      "text": "Halaman {{page}} / {{page_count}}",
+      "fontSize": 9,
+      "align": "center",
+      "printRegion": "pageFooter"
+    }
+  ]
+}
