@@ -15,6 +15,8 @@ import { PropertySidebar } from './components/property-sidebar';
 import { ContextMenu } from './components/context-menu';
 import { PreviewModal } from './components/preview-modal';
 import { ExportJsonDialog } from './components/export-json-dialog';
+import { NewLayoutDialog } from './components/new-layout-dialog';
+import { AgentChannelMcpPanel } from './components/agent-channel-mcp-panel';
 import { APP_VERSION, StatusBar, statusDocumentLabel } from './components/status-bar';
 
 const DESKTOP_QUERY = '(min-width: 1280px)';
@@ -42,6 +44,8 @@ const LabelDesignerPage: React.FC = () => {
   const prevElementCountRef = useRef<number | null>(null);
   const canvasElementCount = state.template.elements.length;
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [mcpChannelPanelOpen, setMcpChannelPanelOpen] = useState(false);
+  const openMcpChannelPanel = useCallback(() => setMcpChannelPanelOpen(true), []);
 
   const buildTrayPayload = useCallback((): import('../../lib/print-tray-client').TrayPrintPayload => {
     const tpl = sanitizeTemplate(state.template);
@@ -201,8 +205,6 @@ const LabelDesignerPage: React.FC = () => {
         heightMm={state.template.height_mm}
         autoHeight={state.template.auto_height}
         onUpdateDimensions={func.updateTemplateDimensions}
-        zoom={state.zoom}
-        onChangeZoom={func.setZoom}
         snapGrid={state.snapGrid}
         onChangeSnapGrid={func.setSnapGrid}
         fileInputRef={refs.fileInputRef}
@@ -217,11 +219,13 @@ const LabelDesignerPage: React.FC = () => {
         trayLoading={printTray.loading}
         onRefreshTray={() => void printTray.refresh()}
         onOpenGdiPreview={() => void handleOpenGdiPreview()}
-        presets={state.presets}
-        onUploadPresetJSON={func.handleUploadPresetJSON}
-        onApplyPreset={func.handleApplyPreset}
-        onDeletePreset={func.handleDeletePreset}
-        presetFileInputRef={refs.presetFileInputRef}
+        savedLayouts={state.savedLayouts}
+        activeLayoutId={state.activeLayoutId}
+        onUploadLayoutImportJSON={func.handleUploadLayoutImportJSON}
+        onOpenLayout={(id) => void func.handleOpenLayout(id)}
+        onDeleteLayout={(id) => void func.handleDeleteLayout(id)}
+        onNewLayoutClick={() => func.setNewLayoutDialogOpen(true)}
+        layoutImportFileInputRef={refs.layoutImportFileInputRef}
         toolboxOpen={toolboxOpen}
         propertyOpen={propertyOpen}
         layersOpen={layersOpen}
@@ -229,6 +233,7 @@ const LabelDesignerPage: React.FC = () => {
         onToggleToolbox={toggleToolbox}
         onToggleProperty={toggleProperty}
         onToggleLayers={toggleLayers}
+        onOpenMcpChannel={openMcpChannelPanel}
       />
 
       <div className="relative flex h-full min-h-0 flex-1 overflow-hidden">
@@ -319,6 +324,19 @@ const LabelDesignerPage: React.FC = () => {
         selectedCount={state.selectedIds.length}
         zoom={state.zoom}
         version={APP_VERSION}
+        agentDraftAppliedAt={state.lastAgentDraftAt}
+        agentChannelId={state.agentChannelId}
+        onOpenMcpChannel={openMcpChannelPanel}
+      />
+
+      <AgentChannelMcpPanel
+        open={mcpChannelPanelOpen}
+        channelId={state.agentChannelId}
+        onDismiss={() => setMcpChannelPanelOpen(false)}
+        onChannelChange={() => {
+          setMcpChannelPanelOpen(false);
+          window.location.reload();
+        }}
       />
 
       {state.contextMenu && (
@@ -373,6 +391,13 @@ const LabelDesignerPage: React.FC = () => {
           func.handleExportJSON(documentName, fileBaseName);
           setExportDialogOpen(false);
         }}
+      />
+
+      <NewLayoutDialog
+        open={state.newLayoutDialogOpen}
+        layouts={state.savedLayouts}
+        onClose={() => func.setNewLayoutDialogOpen(false)}
+        onCreate={(paperId, name) => func.handleCreateNewLayout(paperId, name)}
       />
     </div>
   );

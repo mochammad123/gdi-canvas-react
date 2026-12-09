@@ -11,3 +11,5 @@ export * from './pagination-band';
 export * from './tokens';
 export * from './paper-layout';
 export * from './build-dummy-document';
+export * from './validate-layout';
+export * from './layout-library';

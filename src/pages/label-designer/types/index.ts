@@ -86,6 +86,13 @@ export interface TemplatePreset {
   createdAt: string;
 }
 
+export type SavedLayout = {
+  id: string;
+  template: LabelTemplate;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export interface TagItem {
   label: string;
   tag: string;
